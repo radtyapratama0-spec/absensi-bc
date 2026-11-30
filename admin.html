@@ -1018,6 +1018,7 @@
           <div class="form-row"><label>Tanggal</label><input type="date" id="stTanggal" onchange="segarkanFormStatus()"></div>
           <div id="stInfo" class="hint-box" style="display:none"></div>
           <div class="form-row"><label>Kelas yang diajar hari itu (centang yang berlaku)</label><div class="hari-grid" id="stKelasBox"></div></div>
+          <div class="harian-bar"><select id="stPengganti" style="flex:1;padding:9px 10px;border:1px solid #dce3ed;border-radius:10px;font:inherit"></select><button class="btn-kecil" type="button" onclick="tambahKelasPengganti()">+ Tambah kelas pengganti</button></div>
           <div class="form-row"><label>Status</label><select id="stStatus"><option>Hadir</option><option>Izin</option><option>Sakit</option></select></div>
           <div class="harian-bar"><button class="btn primary" id="stSimpan" onclick="catatStatusTentorAdmin()">Simpan Status</button></div>
         </div>
@@ -2269,18 +2270,26 @@ async function segarkanFormStatus() {
   const info = elId("stInfo");
   info.style.display = "none";
   elId("stKelasBox").innerHTML = "";
+  elId("stPengganti").innerHTML = "";
   elId("stSimpan").textContent = "Simpan Status";
   stAdaSebelumnya = false;
   if (!id || !tgl) return;
   try {
     const d = await postAdmin("cekStatusTentor", { idGuru: id, tanggal: tgl });
     stAdaSebelumnya = d.ada;
-    const kelasTercatat = d.kelas ? d.kelas.split(",").map(x => x.trim()) : null;
-    elId("stKelasBox").innerHTML = d.kelasHari.map(k => {
-      const cek = d.ada ? (kelasTercatat && kelasTercatat.includes(k)) : true;
+    const tercatat = d.kelas ? d.kelas.split(",").map(x => x.trim().replace(/\s*\(pengganti\)$/, "")) : [];
+    const kotak = d.kelasHari.map(k => {
+      const cek = d.ada ? tercatat.includes(k) : true;
       return `<label><input type="checkbox" value="${escapeAttr(k)}" ${cek ? "checked" : ""}>${escapeHtml(k)}</label>`;
-    }).join("");
-    if (!d.kelasHari.length) info.textContent = `${d.nama} tidak punya jadwal mengajar pada tanggal ini. Status tetap bisa dicatat tanpa pilihan kelas.`;
+    });
+    tercatat.filter(k => !d.kelasHari.includes(k)).forEach(k => {
+      kotak.push(`<label><input type="checkbox" value="${escapeAttr(k)}" checked>${escapeHtml(k)} (pengganti)</label>`);
+    });
+    elId("stKelasBox").innerHTML = kotak.join("");
+    const sudahDipilih = new Set([...d.kelasHari, ...tercatat]);
+    elId("stPengganti").innerHTML = `<option value="">-- Pilih kelas pengganti --</option>` +
+      (d.kelasSemua || []).filter(k => !sudahDipilih.has(k)).map(k => `<option value="${escapeAttr(k)}">${escapeHtml(k)}</option>`).join("");
+    if (!d.kelasHari.length) info.textContent = `${d.nama} tidak punya jadwal mengajar pada tanggal ini. Pilih kelas pengganti jika menggantikan.`;
     if (d.ada) {
       info.textContent = `Sudah tersimpan: ${d.status} (${d.jamMasuk && d.jamMasuk !== "-" ? "pukul " + d.jamMasuk : "dicatat admin"}${d.kelas ? ", kelas " + d.kelas : ""}). Untuk mengubah, pilih status baru lalu tekan Ubah Status.`;
       elId("stSimpan").textContent = "Ubah Status";
@@ -2293,6 +2302,14 @@ async function segarkanFormStatus() {
     info.style.display = "";
     info.textContent = "Gagal memeriksa status: " + (err.message || err);
   }
+}
+
+function tambahKelasPengganti() {
+  const pilih = elId("stPengganti");
+  const k = pilih.value;
+  if (!k) return;
+  elId("stKelasBox").insertAdjacentHTML("beforeend", `<label><input type="checkbox" value="${escapeAttr(k)}" checked>${escapeHtml(k)} (pengganti)</label>`);
+  pilih.remove(pilih.selectedIndex);
 }
 
 async function catatStatusTentorAdmin() {
