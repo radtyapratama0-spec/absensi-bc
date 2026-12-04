@@ -779,7 +779,54 @@
     .rk-hari { word-break:break-word; line-height:1.6; }
     .rk-stat { display:flex; gap:14px; align-items:center; }
     .rk-stat .number { font-size:26px; }
-  </style>
+    /* ===== Ujian (admin) ===== */
+    .u-chip { display:inline-block; font-weight:800; font-size:13px; letter-spacing:2px; padding:6px 12px; border-radius:10px; background:#eef3ff; color:#3978ee; }
+    .u-soal { border:1px solid #e5eaf2; border-radius:12px; padding:12px 14px; margin-bottom:10px; background:#fff; }
+    .u-soal p { font-weight:700; margin-bottom:8px; line-height:1.5; }
+    .u-kartu { border:1px solid #e5eaf2; border-radius:12px; padding:12px 14px; margin-bottom:10px; background:#fff; }
+    .u-kartu h3 { font-size:16px; color:#172846; margin-bottom:4px; }
+    .u-meta { font-size:12.5px; color:#65738b; font-weight:600; margin-bottom:8px; }
+    .u-aksi { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+    .u-tabel { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
+    .u-tabel td, .u-tabel th { padding:7px 6px; border-bottom:1px solid #edf1f6; text-align:left; }
+    .u-gambar { font-size:12px; color:#65738b; }
+  
+  /* ===== Tema BC: warna sama, tampilan lebih halus ===== */
+  .card, .stat, .kelas-card, .u-kartu, .u-soal, .u-opsi, .table-wrap {
+    border-radius: 18px !important;
+    border: 1px solid #e6ebf3 !important;
+    box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px rgba(15,23,42,.06) !important;
+    transition: box-shadow .2s ease, transform .2s ease;
+  }
+  .stat:hover, .card:hover { box-shadow: 0 2px 4px rgba(15,23,42,.05), 0 12px 30px rgba(15,23,42,.09) !important; }
+  .btn, .btn-kecil, .quick, .btn-absen, .edit {
+    border-radius: 12px !important;
+    transition: transform .15s ease, box-shadow .15s ease, background .15s ease, filter .15s ease;
+    letter-spacing: .01em;
+  }
+  .btn:not(:disabled):hover, .btn-kecil:hover, .quick:hover, .btn-absen:not(:disabled):hover, .edit:not(:disabled):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(37,99,168,.18);
+  }
+  .btn:not(:disabled):active, .btn-kecil:active, .quick:active, .btn-absen:not(:disabled):active { transform: translateY(0) scale(.98); }
+  .btn:focus-visible, .btn-kecil:focus-visible, .quick:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 3px solid rgba(57,120,238,.28); outline-offset: 2px;
+  }
+  input, select, textarea { border-radius: 12px !important; transition: border-color .15s ease, box-shadow .15s ease; }
+  input:focus, select:focus, textarea:focus { border-color: #3978ee !important; box-shadow: 0 0 0 4px rgba(57,120,238,.14) !important; }
+  .nav-item { border-radius: 12px !important; transition: background .15s ease, transform .15s ease; }
+  .nav-item:hover { transform: translateX(2px); }
+  .modal-box { border-radius: 22px !important; box-shadow: 0 24px 60px rgba(15,23,42,.25) !important; }
+  .modal { backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+  table thead th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #5c6b84; }
+  table tbody tr { transition: background .12s ease; }
+  table tbody tr:hover { background: #f7f9fd; }
+  h1 { letter-spacing: -.015em; }
+  .toast { border-radius: 14px !important; box-shadow: 0 10px 30px rgba(15,23,42,.2) !important; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -801,6 +848,7 @@
       <div class="nav-item" id="navLaporanGuru" onclick="showPage('laporanGuru'); closeSidebar()"><span>✎</span><span>Laporan Guru</span></div>
       <div class="nav-item" id="navPerbaikNama" onclick="showPage('perbaikNama'); closeSidebar()"><span>✏</span><span>Perbaiki Nama</span></div>
       <div class="nav-item" id="navAkunSiswa" onclick="showPage('akunSiswa'); closeSidebar()"><span>☰</span><span>Akun Siswa</span></div>
+      <div class="nav-item" id="navUjianAdmin" onclick="showPage('ujianAdmin'); closeSidebar()"><span>✎</span><span>Ujian</span></div>
       <div class="nav-item" onclick="alert('Buka file Google Sheets kamu untuk mengatur data Kelas.'); closeSidebar()"><span>⚙</span><span>Pengaturan</span></div>
     </nav>
   </aside>
@@ -1094,6 +1142,50 @@
         </div>
       </div>
 
+      <div id="ujianAdminPage" style="display:none">
+        <div class="heading">
+          <div><h1>Ujian</h1><p>Kelola bank soal dan ujian semua kelas, termasuk milik guru</p></div>
+        </div>
+        <div class="card section">
+          <div class="section-title"><h2>Bank Soal</h2><span class="link" onclick="loadUjianAdmin()">↻ Muat Ulang</span></div>
+          <div class="form-row"><label>Kelas</label><select id="uaBsKelas" onchange="renderBankAdmin()"></select></div>
+          <div id="uaBsList"></div>
+          <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:800;color:#3978ee">+ Tambah / ubah soal</summary>
+            <input type="hidden" id="uaBsId">
+            <div class="form-row"><label>Pertanyaan</label><textarea id="uaPertanyaan" rows="3" style="width:100%"></textarea></div>
+            <div class="form-row"><label>Gambar pertanyaan (JPG/PNG, maks 500 KB)</label><input type="file" accept="image/jpeg,image/png" onchange="unggahGambarAdmin('Pertanyaan', this)"><span class="u-gambar" id="uaStGambarPertanyaan"></span><input type="hidden" id="uaGambarPertanyaan"></div>
+            <div class="form-row"><label>Opsi A</label><input id="uaA"></div>
+            <div class="form-row"><label>Gambar opsi A</label><input type="file" accept="image/jpeg,image/png" onchange="unggahGambarAdmin('A', this)"><span class="u-gambar" id="uaStGambarA"></span><input type="hidden" id="uaGambarA"></div>
+            <div class="form-row"><label>Opsi B</label><input id="uaB"></div>
+            <div class="form-row"><label>Gambar opsi B</label><input type="file" accept="image/jpeg,image/png" onchange="unggahGambarAdmin('B', this)"><span class="u-gambar" id="uaStGambarB"></span><input type="hidden" id="uaGambarB"></div>
+            <div class="form-row"><label>Opsi C</label><input id="uaC"></div>
+            <div class="form-row"><label>Gambar opsi C</label><input type="file" accept="image/jpeg,image/png" onchange="unggahGambarAdmin('C', this)"><span class="u-gambar" id="uaStGambarC"></span><input type="hidden" id="uaGambarC"></div>
+            <div class="form-row"><label>Opsi D</label><input id="uaD"></div>
+            <div class="form-row"><label>Gambar opsi D</label><input type="file" accept="image/jpeg,image/png" onchange="unggahGambarAdmin('D', this)"><span class="u-gambar" id="uaStGambarD"></span><input type="hidden" id="uaGambarD"></div>
+            <div class="form-row"><label>Kunci jawaban</label><select id="uaKunci"><option>A</option><option>B</option><option>C</option><option>D</option></select></div>
+            <div class="form-row"><label>Bobot nilai</label><input id="uaBobot" type="number" min="1" max="100" value="1"></div>
+            <div class="u-aksi"><button class="btn primary" onclick="simpanSoalAdmin()">Simpan Soal</button><button class="btn" onclick="resetFormSoalAdmin()">Kosongkan</button></div>
+          </details>
+        </div>
+        <div class="card section">
+          <div class="section-title"><h2>Buat Ujian</h2></div>
+          <div class="form-row"><label>Kelas</label><select id="uaBuKelas"></select></div>
+          <div class="form-row"><label>Judul ujian</label><input id="uaBuJudul" maxlength="120"></div>
+          <div class="form-row"><label>Jumlah soal per siswa</label><input id="uaBuJumlah" type="number" min="1" max="100" value="10"></div>
+          <div class="form-row"><label>Durasi (menit)</label><input id="uaBuDurasi" type="number" min="5" max="240" value="30"></div>
+          <div class="u-aksi"><button class="btn primary" onclick="buatUjianAdmin()">Buat Ujian</button></div>
+          <div id="uaBuHasil"></div>
+        </div>
+        <div class="card section">
+          <div class="section-title"><h2>Daftar Ujian</h2></div>
+          <div id="uaUjianList"><div class="empty-note">Memuat data…</div></div>
+        </div>
+        <div class="card section" id="uaDetailCard" style="display:none">
+          <div class="section-title"><h2>Jawaban Siswa</h2><span class="link" onclick="elId('uaDetailCard').style.display='none'">Tutup</span></div>
+          <div id="uaDetailIsi"></div>
+        </div>
+      </div>
+
       <div id="laporanPage" style="display:none">
         <div class="heading">
           <div><h1>Laporan SPP</h1><p>Rekap pembayaran SPP siswa Bina Cendekia</p></div>
@@ -1354,7 +1446,8 @@ function showPage(page) {
     rangkuman: ["rangkumanPage", "navRangkuman"],
     laporanGuru: ["laporanGuruPage", "navLaporanGuru"],
     perbaikNama: ["perbaikNamaPage", "navPerbaikNama"],
-    akunSiswa: ["akunSiswaPage", "navAkunSiswa"]
+    akunSiswa: ["akunSiswaPage", "navAkunSiswa"],
+    ujianAdmin: ["ujianAdminPage", "navUjianAdmin"]
   };
   if (!halaman[page]) page = "dashboard";
   Object.keys(halaman).forEach(k => {
@@ -1367,6 +1460,7 @@ function showPage(page) {
   if (page === "laporanGuru") renderLaporanGuru();
   if (page === "perbaikNama") renderPerbaikNama();
   if (page === "akunSiswa") loadAkunSiswa();
+  if (page === "ujianAdmin") loadUjianAdmin();
   if (page === "jadwal") renderJadwalPage();
   window.scrollTo({ top: 0 });
 }
@@ -2602,6 +2696,170 @@ function jadwalHarianGuru(idGuru, kode, k, g) {
   }
   if (String(g.Hari || "").trim()) return { hari: g.Hari, teks: jamHarianTeks({ JamMulai: g.JamMulai, JamSelesai: g.JamSelesai }), khusus: true };
   return { hari: k ? k.Hari : "", teks: jamHarianTeks(k), khusus: false };
+}
+
+/* ===== Ujian (admin) ===== */
+let uaSoal = [], uaUjian = [], uaSesi = [], uaKelas = [];
+function fileKeDataUrlAdm(f) {
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error("Gagal membaca berkas.")); r.readAsDataURL(f); });
+}
+async function loadUjianAdmin() {
+  try {
+    const res = await fetch(API_URL + "?token=" + encodeURIComponent(tokenSesi()) + "&ujianAdmin=1");
+    const d = await res.json();
+    if (d.kodeError === "SESI") { sesiBerakhir(); return; }
+    if (!d.success) throw new Error(d.error || "Gagal memuat ujian.");
+    uaSoal = d.bankSoal || []; uaUjian = d.ujian || []; uaSesi = d.sesiUjian || []; uaKelas = d.kelas || [];
+    const opsiKelas = kelasList.map(k => `<option value="${escapeAttr(k.Kode)}">${escapeHtml(k.Kode)} · ${escapeHtml(k.MataPelajaran)}</option>`).join("");
+    const bs = elId("uaBsKelas"), bu = elId("uaBuKelas");
+    const vBs = bs.value, vBu = bu.value;
+    bs.innerHTML = opsiKelas; bu.innerHTML = opsiKelas;
+    if (vBs) bs.value = vBs;
+    if (vBu) bu.value = vBu;
+    renderBankAdmin(); renderUjianAdmin();
+  } catch (err) {
+    elId("uaUjianList").innerHTML = `<div class="empty-note">Gagal memuat: ${escapeHtml(err.message || err)}</div>`;
+  }
+}
+function renderBankAdmin() {
+  const kode = elId("uaBsKelas").value;
+  const daftar = uaSoal.filter(s => normKodeAdm(s.KodeKelas) === normKodeAdm(kode));
+  elId("uaBsList").innerHTML = daftar.length ? daftar.map((s, i) => `<div class="u-soal"><p>${i + 1}. ${escapeHtml(s.Pertanyaan)}</p>
+      <div class="u-gambar">A. ${escapeHtml(s.OpsiA)} · B. ${escapeHtml(s.OpsiB)} · C. ${escapeHtml(s.OpsiC)} · D. ${escapeHtml(s.OpsiD)}</div>
+      <div style="font-size:12.5px;margin-top:6px"><strong>Kunci: ${escapeHtml(s.Kunci)}</strong> · Bobot ${escapeHtml(s.Bobot)} · Dibuat oleh: <strong>${escapeHtml(s.namaPemilik || s.IDGuru)}</strong>${[s.GambarPertanyaan, s.GambarA, s.GambarB, s.GambarC, s.GambarD].some(x => x) ? " · 📷 ada gambar" : ""}</div>
+      <div class="u-aksi"><button class="edit" onclick="ubahSoalFormAdmin('${escapeAttr(s.ID)}')">✎ Ubah</button><button class="edit" onclick="hapusSoalAdmin('${escapeAttr(s.ID)}')">Hapus</button></div></div>`).join("")
+    : `<div class="empty-note">Belum ada soal untuk kelas ini.</div>`;
+}
+function resetFormSoalAdmin() {
+  ["uaBsId","uaPertanyaan","uaA","uaB","uaC","uaD","uaGambarPertanyaan","uaGambarA","uaGambarB","uaGambarC","uaGambarD"].forEach(i => elId(i).value = "");
+  ["uaStGambarPertanyaan","uaStGambarA","uaStGambarB","uaStGambarC","uaStGambarD"].forEach(i => elId(i).textContent = "");
+  elId("uaKunci").value = "A"; elId("uaBobot").value = "1";
+}
+function ubahSoalFormAdmin(id) {
+  const s = uaSoal.find(x => String(x.ID) === String(id));
+  if (!s) return;
+  document.querySelector("#ujianAdminPage details").open = true;
+  elId("uaBsId").value = s.ID; elId("uaPertanyaan").value = s.Pertanyaan;
+  elId("uaA").value = s.OpsiA; elId("uaB").value = s.OpsiB; elId("uaC").value = s.OpsiC; elId("uaD").value = s.OpsiD;
+  elId("uaKunci").value = s.Kunci; elId("uaBobot").value = s.Bobot;
+  elId("uaGambarPertanyaan").value = s.GambarPertanyaan || ""; elId("uaGambarA").value = s.GambarA || "";
+  elId("uaGambarB").value = s.GambarB || ""; elId("uaGambarC").value = s.GambarC || ""; elId("uaGambarD").value = s.GambarD || "";
+  elId("uaStGambarPertanyaan").textContent = s.GambarPertanyaan ? "📷 terpasang" : "";
+  elId("uaStGambarA").textContent = s.GambarA ? "📷 terpasang" : "";
+  elId("uaStGambarB").textContent = s.GambarB ? "📷 terpasang" : "";
+  elId("uaStGambarC").textContent = s.GambarC ? "📷 terpasang" : "";
+  elId("uaStGambarD").textContent = s.GambarD ? "📷 terpasang" : "";
+}
+async function unggahGambarAdmin(slot, input) {
+  const f = input.files[0];
+  if (!f) return;
+  if (f.size > 500 * 1024) { alert("Ukuran gambar maksimal 500 KB."); input.value = ""; return; }
+  if (!/image\/(jpeg|png)/.test(f.type)) { alert("Gunakan gambar JPG atau PNG."); input.value = ""; return; }
+  const kode = elId("uaBsKelas").value;
+  const status = elId("uaSt" + "Gambar" + slot);
+  status.textContent = "Mengunggah…";
+  try {
+    const dataUrl = await fileKeDataUrlAdm(f);
+    const d = await postAdmin("unggahGambarSoal", { kodeKelas: kode, slot: slot, dataUrl: dataUrl });
+    elId("uaGambar" + slot).value = d.path;
+    status.textContent = "📷 terpasang";
+  } catch (err) {
+    status.textContent = "";
+    input.value = "";
+    alert(err.message || err);
+  }
+}
+async function simpanSoalAdmin() {
+  const id = elId("uaBsId").value;
+  const muatan = {
+    kodeKelas: elId("uaBsKelas").value,
+    pertanyaan: elId("uaPertanyaan").value,
+    opsiA: elId("uaA").value, opsiB: elId("uaB").value, opsiC: elId("uaC").value, opsiD: elId("uaD").value,
+    kunci: elId("uaKunci").value, bobot: elId("uaBobot").value,
+    gambarPertanyaan: elId("uaGambarPertanyaan").value, gambarA: elId("uaGambarA").value,
+    gambarB: elId("uaGambarB").value, gambarC: elId("uaGambarC").value, gambarD: elId("uaGambarD").value
+  };
+  try {
+    if (id) { muatan.id = id; await postAdmin("ubahSoal", muatan); }
+    else await postAdmin("tambahSoal", muatan);
+    tampilkanToast("✓ Soal tersimpan.");
+    resetFormSoalAdmin();
+    await loadUjianAdmin();
+  } catch (err) { alert(err.message || err); }
+}
+async function hapusSoalAdmin(id) {
+  if (!confirm("Hapus soal ini dari bank? Ujian yang sedang berjalan tidak terpengaruh.")) return;
+  try { await postAdmin("hapusSoal", { id: id }); tampilkanToast("✓ Soal dihapus."); await loadUjianAdmin(); }
+  catch (err) { alert(err.message || err); }
+}
+async function buatUjianAdmin() {
+  try {
+    const d = await postAdmin("buatUjian", {
+      kodeKelas: elId("uaBuKelas").value, judul: elId("uaBuJudul").value,
+      jumlahSoal: elId("uaBuJumlah").value, durasiMenit: elId("uaBuDurasi").value
+    });
+    elId("uaBuHasil").innerHTML = `<div class="setup-banner" style="margin-top:12px"><strong>Ujian dibuat (status Draf).</strong>Token: <span class="u-chip">${escapeHtml(d.token)}</span><br><small>Buka ujian saat mulai, lalu bagikan token ke kelas.</small></div>`;
+    elId("uaBuJudul").value = "";
+    await loadUjianAdmin();
+  } catch (err) { alert(err.message || err); }
+}
+function renderUjianAdmin() {
+  const box = elId("uaUjianList");
+  if (!uaUjian.length) { box.innerHTML = `<div class="empty-note">Belum ada ujian.</div>`; return; }
+  box.innerHTML = uaUjian.slice().reverse().map(u => {
+    const sesi = uaSesi.filter(s => String(s.IDUjian) === String(u.ID));
+    const berjalan = sesi.some(s => s.Status === "Berjalan");
+    const selesai = sesi.filter(s => s.Status === "Selesai").length;
+    const tombol = [];
+    if (u.Status !== "Dibuka") tombol.push(`<button class="edit" onclick="aksiUjianAdmin('bukaUjian','${escapeAttr(u.ID)}')">▶ Buka</button>`);
+    if (u.Status === "Dibuka") tombol.push(`<button class="edit" onclick="aksiUjianAdmin('tutupUjian','${escapeAttr(u.ID)}')">■ Tutup</button>`);
+    if (u.NilaiDibuka !== "Ya") tombol.push(`<button class="edit" onclick="aksiUjianAdmin('bukaNilai','${escapeAttr(u.ID)}')">Buka Nilai</button>`);
+    const bisaHapus = u.NilaiDibuka === "Ya" && !berjalan;
+    tombol.push(`<button class="edit" style="color:#d93c47" ${bisaHapus ? "" : "disabled"} title="${bisaHapus ? "" : "Buka nilai dan tunggu semua siswa selesai dulu"}" onclick="hapusUjianAdmin('${escapeAttr(u.ID)}','${escapeAttr(u.Judul)}')">Hapus Ujian</button>`);
+    const baris = sesi.length ? sesi.map(s => `<tr>
+        <td>${escapeHtml(s.Nama)}</td>
+        <td>${escapeHtml(s.Status)}</td>
+        <td>${s.Skor !== "" && s.Skor !== undefined ? escapeHtml(s.Skor) : "-"}</td>
+        <td><button class="edit" onclick="lihatDetailAdmin('${escapeAttr(s.ID)}')">Jawaban</button>
+            <button class="edit" onclick="bukaUlangAdmin('${escapeAttr(u.ID)}','${escapeAttr(s.Nama)}')">Buka Ulang</button></td></tr>`).join("")
+      : `<tr><td colspan="4" class="empty-note">Belum ada siswa yang memulai.</td></tr>`;
+    return `<div class="u-kartu">
+      <h3>${escapeHtml(u.Judul)}</h3>
+      <div class="u-meta">${escapeHtml(u.KodeKelas)} · ${escapeHtml(u.JumlahSoal)} soal · ${escapeHtml(u.DurasiMenit)} menit · Dibuat oleh: <strong>${escapeHtml(u.namaPemilik || u.IDGuru)}</strong> · Status: <strong>${escapeHtml(u.Status)}</strong> · Nilai ${u.NilaiDibuka === "Ya" ? "dibuka" : "belum dibuka"} · ${selesai}/${sesi.length} selesai</div>
+      <div>Token: <span class="u-chip">${escapeHtml(u.Token)}</span></div>
+      <div class="u-aksi">${tombol.join("")}</div>
+      <table class="u-tabel"><thead><tr><th>Siswa</th><th>Status</th><th>Skor</th><th>Aksi</th></tr></thead><tbody>${baris}</tbody></table>
+    </div>`;
+  }).join("");
+}
+async function aksiUjianAdmin(action, id) {
+  try { await postAdmin(action, { id: id }); tampilkanToast("✓ Perubahan disimpan."); await loadUjianAdmin(); }
+  catch (err) { alert(err.message || err); }
+}
+async function hapusUjianAdmin(id, judul) {
+  const ketik = prompt(`Hapus ujian "${judul}". Ringkasan nilai akan disimpan di tab HasilUjian, dan soal per siswa serta jawabannya dihapus. Ketik judul ujian untuk konfirmasi:`);
+  if (ketik === null) return;
+  try {
+    const d = await postAdmin("hapusUjian", { id: id, konfirmasiJudul: ketik });
+    tampilkanToast(`✓ Ujian dihapus (${d.hasil} hasil diarsipkan).`);
+    await loadUjianAdmin();
+  } catch (err) { alert(err.message || err); }
+}
+async function bukaUlangAdmin(idUjian, nama) {
+  if (!confirm(`Buka ulang ujian untuk ${nama}? Jawaban lama dihapus dan siswa mendapat soal baru.`)) return;
+  try { await postAdmin("bukaUlangSesi", { idUjian: idUjian, nama: nama }); tampilkanToast("✓ Sesi dibuka ulang."); await loadUjianAdmin(); }
+  catch (err) { alert(err.message || err); }
+}
+async function lihatDetailAdmin(idSesi) {
+  try {
+    const d = await postAdmin("detailSesi", { idSesi: idSesi });
+    elId("uaDetailIsi").innerHTML = `<p style="margin-bottom:8px"><strong>${escapeHtml(d.nama)}</strong> · ${escapeHtml(d.status)} · Skor ${d.skor !== "" ? escapeHtml(d.skor) : "-"}</p>` +
+      d.soal.map(s => `<div class="u-soal"><p>${s.no}. ${escapeHtml(s.pertanyaan)}</p>
+        <div style="font-size:13px">Jawab: <strong>${escapeHtml(s.jawaban || "(kosong)")}</strong> · Kunci: <strong>${escapeHtml(s.kunci)}</strong> · Bobot ${s.bobot}
+        <span class="jp-sumber ${s.benar ? "jp-ikut" : "jp-khusus"}">${s.benar ? "Benar" : "Salah"}</span></div></div>`).join("");
+    elId("uaDetailCard").style.display = "";
+    elId("uaDetailCard").scrollIntoView({ behavior: "smooth" });
+  } catch (err) { alert(err.message || err); }
 }
 
 function openKelasModal() {

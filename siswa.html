@@ -781,7 +781,43 @@
     .u-aksi { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
     .u-tabel { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
     .u-tabel td, .u-tabel th { padding:7px 6px; border-bottom:1px solid #edf1f6; text-align:left; }
-  </style>
+  
+  /* ===== Tema BC: warna sama, tampilan lebih halus ===== */
+  .card, .stat, .kelas-card, .u-kartu, .u-soal, .u-opsi, .table-wrap {
+    border-radius: 18px !important;
+    border: 1px solid #e6ebf3 !important;
+    box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px rgba(15,23,42,.06) !important;
+    transition: box-shadow .2s ease, transform .2s ease;
+  }
+  .stat:hover, .card:hover { box-shadow: 0 2px 4px rgba(15,23,42,.05), 0 12px 30px rgba(15,23,42,.09) !important; }
+  .btn, .btn-kecil, .quick, .btn-absen, .edit {
+    border-radius: 12px !important;
+    transition: transform .15s ease, box-shadow .15s ease, background .15s ease, filter .15s ease;
+    letter-spacing: .01em;
+  }
+  .btn:not(:disabled):hover, .btn-kecil:hover, .quick:hover, .btn-absen:not(:disabled):hover, .edit:not(:disabled):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(37,99,168,.18);
+  }
+  .btn:not(:disabled):active, .btn-kecil:active, .quick:active, .btn-absen:not(:disabled):active { transform: translateY(0) scale(.98); }
+  .btn:focus-visible, .btn-kecil:focus-visible, .quick:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 3px solid rgba(57,120,238,.28); outline-offset: 2px;
+  }
+  input, select, textarea { border-radius: 12px !important; transition: border-color .15s ease, box-shadow .15s ease; }
+  input:focus, select:focus, textarea:focus { border-color: #3978ee !important; box-shadow: 0 0 0 4px rgba(57,120,238,.14) !important; }
+  .nav-item { border-radius: 12px !important; transition: background .15s ease, transform .15s ease; }
+  .nav-item:hover { transform: translateX(2px); }
+  .modal-box { border-radius: 22px !important; box-shadow: 0 24px 60px rgba(15,23,42,.25) !important; }
+  .modal { backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+  table thead th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #5c6b84; }
+  table tbody tr { transition: background .12s ease; }
+  table tbody tr:hover { background: #f7f9fd; }
+  h1 { letter-spacing: -.015em; }
+  .toast { border-radius: 14px !important; box-shadow: 0 10px 30px rgba(15,23,42,.2) !important; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
