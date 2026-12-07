@@ -817,6 +817,10 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
   }
+  /* ===== Pemantauan ujian ===== */
+  .peringatan-ujian { position: fixed; top: 12px; left: 12px; right: 12px; z-index: 9998; background: #d93c47; color: #fff; font-weight: 800; padding: 14px 16px; border-radius: 14px; box-shadow: 0 12px 30px rgba(217,60,71,.35); text-align: center; animation: peringatanGoyang .5s ease 2; }
+  .pelanggaran-box { display: inline-block; font-weight: 800; font-size: 13px; padding: 6px 12px; border-radius: 999px; background: #fdecee; color: #b42330; margin-bottom: 10px; }
+  @keyframes peringatanGoyang { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 </style>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -938,8 +942,10 @@
           <div class="form-row"><label>Token ujian</label><input id="tokenUjianInput" maxlength="6" placeholder="6 karakter" style="text-transform:uppercase;letter-spacing:3px;font-weight:800"></div>
           <div class="u-aksi"><button class="btn primary" id="btnMulaiUjian" onclick="mulaiUjianSiswa()">Mulai Ujian</button></div>
         </div>
+        <div class="peringatan-ujian" id="peringatanUjian" role="alert" style="display:none"></div>
         <div class="card section" id="ujianBerjalanCard" style="display:none">
           <div class="section-title"><h2 id="ujianBerjalanJudul">Ujian</h2><span class="u-timer" id="ujianTimer">--:--</span></div>
+          <div class="pelanggaran-box" id="pelanggaranBox" style="display:none"></div>
           <div id="soalBox"></div>
           <div class="u-aksi"><button class="btn danger" onclick="selesaiUjianSiswa()">Selesai &amp; Kumpulkan</button></div>
         </div>
@@ -1476,6 +1482,8 @@ async function mulaiUjianSiswa() {
   if (!/^[A-Z0-9]{6}$/.test(tokenUjian)) return alert("Token harus 6 karakter huruf atau angka.");
   const btn = document.getElementById("btnMulaiUjian");
   btn.disabled = true;
+  siapkanAudioUjian();
+  mintaLayarPenuh();
   try {
     const d = await postAksi("mulaiUjian", { tokenUjian: tokenUjian });
     document.getElementById("tokenUjianInput").value = "";
@@ -1485,6 +1493,126 @@ async function mulaiUjianSiswa() {
   finally { btn.disabled = false; }
 }
 
+/* ===== Pemantauan ujian: pindah tab, pindah aplikasi, keluar layar penuh ===== */
+let pantauAktif = false, pantauHandler = {}, audioUjian = null, layarPenuhDiminta = false, pelanggaranJumlah = 0, batasPelanggaran = 3, pernahTersembunyi = false;
+function siapkanAudioUjian() {
+  try {
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (C && !audioUjian) audioUjian = new C();
+    if (audioUjian && audioUjian.state === "suspended") audioUjian.resume();
+  } catch (e) { /* audio tidak didukung: peringatan tetap tampil di layar */ }
+}
+function bunyiPeringatanUjian() {
+  try {
+    if (audioUjian) {
+      const t0 = audioUjian.currentTime;
+      [0, 0.45, 0.9].forEach(function (jeda) {
+        const o = audioUjian.createOscillator(), g = audioUjian.createGain();
+        o.type = "square"; o.frequency.value = 880;
+        g.gain.setValueAtTime(0.0001, t0 + jeda);
+        g.gain.exponentialRampToValueAtTime(0.4, t0 + jeda + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + jeda + 0.35);
+        o.connect(g); g.connect(audioUjian.destination);
+        o.start(t0 + jeda); o.stop(t0 + jeda + 0.4);
+      });
+    }
+  } catch (e) {}
+  if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
+}
+function tampilkanPeringatanUjian(pesan) {
+  const b = document.getElementById("peringatanUjian");
+  b.textContent = pesan; b.style.display = "";
+  clearTimeout(b._t); b._t = setTimeout(function () { b.style.display = "none"; }, 7000);
+}
+function tampilkanJumlahPelanggaran() {
+  const box = document.getElementById("pelanggaranBox");
+  box.style.display = "";
+  box.textContent = `Pelanggaran: ${pelanggaranJumlah} dari ${batasPelanggaran}`;
+}
+async function laporPelanggaran(jenis, keepalive) {
+  if (!ujianAktifId || !pantauAktif) return;
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, keepalive: !!keepalive,
+      body: JSON.stringify({ token: tokenSesi(), action: "catatPelanggaran", idUjian: ujianAktifId, jenis: jenis })
+    });
+    const d = await res.json();
+    if (d.kodeError === "SESI") { sesiBerakhir(); return; }
+    if (!d.success) return;
+    if (!d.diabaikan) pelanggaranJumlah = d.jumlah;
+    batasPelanggaran = d.batas || batasPelanggaran;
+    tampilkanJumlahPelanggaran();
+    if (d.dikumpulkan && ujianAktifId) ujianDikumpulkanOtomatis();
+  } catch (e) { /* jaringan putus: pelanggaran berikutnya tetap dicatat */ }
+}
+function ujianDikumpulkanOtomatis() {
+  pantauAkhir();
+  clearInterval(timerUjianId);
+  alert(`Ujian dikumpulkan otomatis karena sudah ${batasPelanggaran} kali pelanggaran. Guru bisa membuka ulang jika diperlukan.`);
+  ujianAktifId = null; ujianAktifSoal = [];
+  document.getElementById("ujianBerjalanCard").style.display = "none";
+  loadData();
+}
+function mintaLayarPenuh() {
+  layarPenuhDiminta = false;
+  try {
+    const el = document.documentElement;
+    if (el.requestFullscreen && !document.fullscreenElement) {
+      el.requestFullscreen().then(function () { layarPenuhDiminta = true; }).catch(function () {});
+    }
+  } catch (e) {}
+}
+function pantauMulai() {
+  if (pantauAktif) return;
+  pantauAktif = true;
+  pernahTersembunyi = false;
+  pantauHandler.visibilitas = function () {
+    if (document.visibilityState === "hidden") {
+      pernahTersembunyi = true;
+      laporPelanggaran("pindah_aplikasi", true);
+    } else if (document.visibilityState === "visible" && ujianAktifId && pernahTersembunyi) {
+      pernahTersembunyi = false;
+      bunyiPeringatanUjian();
+      tampilkanPeringatanUjian("⚠ Kamu meninggalkan halaman ujian. Pelanggaran sudah dicatat.");
+      refreshSoalUjianAktif();
+    }
+  };
+  pantauHandler.fokus = function () {
+    if (document.visibilityState === "visible" && ujianAktifId) laporPelanggaran("fokus_hilang", false);
+  };
+  pantauHandler.layar = function () {
+    if (!document.fullscreenElement && layarPenuhDiminta && ujianAktifId) {
+      layarPenuhDiminta = false;
+      laporPelanggaran("keluar_layar_penuh", false);
+      bunyiPeringatanUjian();
+      tampilkanPeringatanUjian("⚠ Layar penuh dilepas. Pelanggaran dicatat.");
+    }
+  };
+  document.addEventListener("visibilitychange", pantauHandler.visibilitas);
+  window.addEventListener("blur", pantauHandler.fokus);
+  document.addEventListener("fullscreenchange", pantauHandler.layar);
+}
+function pantauAkhir() {
+  if (!pantauAktif) return;
+  pantauAktif = false;
+  document.removeEventListener("visibilitychange", pantauHandler.visibilitas);
+  window.removeEventListener("blur", pantauHandler.fokus);
+  document.removeEventListener("fullscreenchange", pantauHandler.layar);
+  layarPenuhDiminta = false;
+  try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+  document.getElementById("peringatanUjian").style.display = "none";
+}
+async function refreshSoalUjianAktif() {
+  if (!ujianAktifId) return;
+  try {
+    const d = await postAksi("soalUjian", { idUjian: ujianAktifId });
+    if (d.status !== "Berjalan" || !d.soal) return;
+    ujianAktifSoal = d.soal;
+    if (typeof d.pelanggaran === "number") pelanggaranJumlah = d.pelanggaran;
+    tampilkanJumlahPelanggaran();
+    renderSoalUjian();
+  } catch (e) {}
+}
 async function bukaUjianAktif(idUjian) {
   const d = await postAksi("soalUjian", { idUjian: idUjian });
   if (d.status !== "Berjalan") {
@@ -1495,6 +1623,10 @@ async function bukaUjianAktif(idUjian) {
   ujianAktifId = idUjian;
   ujianAktifSoal = d.soal;
   sisaUjianDetik = d.sisaDetik;
+  pelanggaranJumlah = d.pelanggaran || 0;
+  batasPelanggaran = d.batasPelanggaran || 3;
+  tampilkanJumlahPelanggaran();
+  pantauMulai();
   const u = ujianSaya.find(x => String(x.id) === String(idUjian));
   document.getElementById("ujianBerjalanJudul").textContent = u ? u.judul : "Ujian";
   document.getElementById("ujianBerjalanCard").style.display = "";
@@ -1537,6 +1669,7 @@ function jalankanTimerUjian() {
 async function selesaiUjianSiswa(otomatis) {
   if (!otomatis && !confirm("Kumpulkan ujian sekarang? Jawaban tidak bisa diubah setelah dikumpulkan.")) return;
   clearInterval(timerUjianId);
+  pantauAkhir();
   try {
     const d = await postAksi("selesaiUjian", { idUjian: ujianAktifId });
     const pesan = d.nilaiDibuka ? `Ujian selesai. Skor kamu: ${d.skor}` : "Ujian selesai. Nilai akan dibuka oleh guru.";
