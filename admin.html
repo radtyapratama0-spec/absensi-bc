@@ -1294,7 +1294,8 @@
 <div class="modal" id="sppModal">
   <div class="modal-box">
     <h2 id="sppModalTitle">Catat Pembayaran SPP</h2>
-    <div class="form-row"><label>Nama Siswa</label><select id="sppSiswaSelect"><option value="">-- Pilih Siswa --</option></select></div>
+    <div class="form-row"><label>Kelas</label><select id="sppKelasSelect" onchange="isiNamaSiswaSpp()"></select></div>
+    <div class="form-row"><label>Nama Siswa</label><select id="sppSiswaSelect"><option value="">-- Pilih Kelas dulu --</option></select></div>
     <div class="form-row"><label>Bulan</label><select id="sppBulanSelect"></select></div>
     <div class="form-row"><label>Nominal (Rp)</label><input id="sppNominal" type="number" placeholder="cth: 150000"></div>
     <div class="form-row"><label>Status</label><select id="sppStatusSelect"><option>Lunas</option><option>Belum Lunas</option></select></div>
@@ -1531,11 +1532,26 @@ function renderLaporanSPP() {
   }).join("");
 }
 
+// Nama siswa di form SPP hanya menampilkan siswa dari kelas yang dipilih
+function isiNamaSiswaSpp(namaTerpilih) {
+  const kode = document.getElementById("sppKelasSelect").value;
+  const siswaSelect = document.getElementById("sppSiswaSelect");
+  if (!kode) { siswaSelect.innerHTML = `<option value="">-- Pilih Kelas dulu --</option>`; return; }
+  const daftar = siswaKelasList.filter(s => normKodeAdm(s.KodeKelas) === normKodeAdm(kode));
+  const unik = Array.from(new Set(daftar.map(s => String(s.Nama).trim())));
+  siswaSelect.innerHTML = `<option value="">-- Pilih Siswa --</option>` +
+    unik.map(n => `<option value="${escapeAttr(n)}">${escapeHtml(n)}</option>`).join("");
+  if (namaTerpilih) siswaSelect.value = namaTerpilih;
+}
 function openSppModal(id) {
   sppEditingId = id || null;
-  const siswaSelect = document.getElementById("sppSiswaSelect");
-  siswaSelect.innerHTML = `<option value="">-- Pilih Siswa --</option>` +
-    siswaKelasList.map(s => `<option value="${escapeAttr(s.Nama)}|${escapeAttr(s.KodeKelas)}">${escapeHtml(s.Nama)} (${escapeHtml(s.KodeKelas)})</option>`).join("");
+  const kelasSelect = document.getElementById("sppKelasSelect");
+  const kodeAda = Array.from(new Set(siswaKelasList.map(s => String(s.KodeKelas).trim())));
+  kelasSelect.innerHTML = `<option value="">-- Pilih Kelas --</option>` +
+    kodeAda.map(k => {
+      const info = kelasList.find(x => normKodeAdm(x.Kode) === normKodeAdm(k));
+      return `<option value="${escapeAttr(k)}">${escapeHtml(k)}${info ? " · " + escapeHtml(info.MataPelajaran) : ""}</option>`;
+    }).join("");
 
   const bulanSelect = document.getElementById("sppBulanSelect");
   bulanSelect.innerHTML = namaBulan.map(b => `<option value="${b}">${b}</option>`).join("");
@@ -1545,13 +1561,16 @@ function openSppModal(id) {
   if (id) {
     const r = sppList.find(x => String(x.ID) === String(id));
     if (r) {
-      siswaSelect.value = `${r.Nama}|${r.Kelas}`;
+      kelasSelect.value = String(r.Kelas).trim();
+      isiNamaSiswaSpp(r.Nama);
       bulanSelect.value = r.Bulan;
       document.getElementById("sppNominal").value = r.Nominal || "";
       document.getElementById("sppStatusSelect").value = r.Status || "Lunas";
       document.getElementById("sppTanggalBayar").value = r.TanggalBayar || "";
     }
   } else {
+    kelasSelect.value = "";
+    isiNamaSiswaSpp("");
     document.getElementById("sppNominal").value = "";
     document.getElementById("sppStatusSelect").value = "Lunas";
     document.getElementById("sppTanggalBayar").value = "";
@@ -1565,17 +1584,19 @@ function closeSppModal() {
 }
 
 async function saveSpp() {
-  const siswaVal = document.getElementById("sppSiswaSelect").value;
+  const namaVal = document.getElementById("sppSiswaSelect").value;
+  const kelasVal = document.getElementById("sppKelasSelect").value;
   const bulan = document.getElementById("sppBulanSelect").value;
   const nominal = document.getElementById("sppNominal").value;
   const status = document.getElementById("sppStatusSelect").value;
   const tanggalBayar = document.getElementById("sppTanggalBayar").value;
 
-  if (!siswaVal) return alert("Nama siswa belum dipilih.");
+  if (!kelasVal) return alert("Kelas belum dipilih.");
+  if (!namaVal) return alert("Nama siswa belum dipilih.");
   if (!bulan) return alert("Bulan belum dipilih.");
   if (!API_URL) return alert("Website belum terhubung ke Google Sheets. Isi API_URL di kode terlebih dahulu.");
 
-  const [nama, kelas] = siswaVal.split("|");
+  const nama = namaVal, kelas = kelasVal;
   const btn = document.getElementById("sppSaveBtn");
   btn.disabled = true;
   btn.textContent = "Menyimpan…";
@@ -2817,7 +2838,7 @@ function renderUjianAdmin() {
     const bisaHapus = u.NilaiDibuka === "Ya" && !berjalan;
     tombol.push(`<button class="edit" style="color:#d93c47" ${bisaHapus ? "" : "disabled"} title="${bisaHapus ? "" : "Buka nilai dan tunggu semua siswa selesai dulu"}" onclick="hapusUjianAdmin('${escapeAttr(u.ID)}','${escapeAttr(u.Judul)}')">Hapus Ujian</button>`);
     const baris = sesi.length ? sesi.map(s => `<tr>
-        <td>${escapeHtml(s.Nama)}</td>
+        <td>${escapeHtml(s.Nama)}${Number(s.Pelanggaran) > 0 ? ` <span class="jp-sumber jp-khusus" title="Jumlah pelanggaran">⚠ ${escapeHtml(s.Pelanggaran)}</span>` : ""}</td>
         <td>${escapeHtml(s.Status)}</td>
         <td>${s.Skor !== "" && s.Skor !== undefined ? escapeHtml(s.Skor) : "-"}</td>
         <td><button class="edit" onclick="lihatDetailAdmin('${escapeAttr(s.ID)}')">Jawaban</button>
@@ -2850,10 +2871,24 @@ async function bukaUlangAdmin(idUjian, nama) {
   try { await postAdmin("bukaUlangSesi", { idUjian: idUjian, nama: nama }); tampilkanToast("✓ Sesi dibuka ulang."); await loadUjianAdmin(); }
   catch (err) { alert(err.message || err); }
 }
+/* ===== Ringkasan pelanggaran ujian ===== */
+function ringkasanPelanggaranHTML(d) {
+  const label = { pindah_tab: "Pindah tab", pindah_aplikasi: "Pindah aplikasi", fokus_hilang: "Fokus hilang", keluar_layar_penuh: "Keluar layar penuh" };
+  const jumlah = Number(d.pelanggaran || 0);
+  const log = (d.logPelanggaran || []).map(function (x) {
+    const w = new Date(Number(x.waktu));
+    const jam = isNaN(w) ? "-" : w.toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    return `<li>${escapeHtml(jam)} · ${escapeHtml(label[x.jenis] || x.jenis)}</li>`;
+  }).join("");
+  return `<div style="margin-bottom:10px;padding:10px 12px;border-radius:12px;background:${jumlah > 0 ? "#fdecee" : "#eef7f1"}">
+    <strong style="color:${jumlah > 0 ? "#b42330" : "#1e7a4a"}">Pelanggaran: ${jumlah}</strong>${jumlah > 0 ? `<ul style="margin:6px 0 0 18px;font-size:13px">${log}</ul>` : ` <span style="font-size:13px">· tidak ada pelanggaran tercatat</span>`}
+  </div>`;
+}
+
 async function lihatDetailAdmin(idSesi) {
   try {
     const d = await postAdmin("detailSesi", { idSesi: idSesi });
-    elId("uaDetailIsi").innerHTML = `<p style="margin-bottom:8px"><strong>${escapeHtml(d.nama)}</strong> · ${escapeHtml(d.status)} · Skor ${d.skor !== "" ? escapeHtml(d.skor) : "-"}</p>` +
+    elId("uaDetailIsi").innerHTML = ringkasanPelanggaranHTML(d) + `<p style="margin-bottom:8px"><strong>${escapeHtml(d.nama)}</strong> · ${escapeHtml(d.status)} · Skor ${d.skor !== "" ? escapeHtml(d.skor) : "-"}</p>` +
       d.soal.map(s => `<div class="u-soal"><p>${s.no}. ${escapeHtml(s.pertanyaan)}</p>
         <div style="font-size:13px">Jawab: <strong>${escapeHtml(s.jawaban || "(kosong)")}</strong> · Kunci: <strong>${escapeHtml(s.kunci)}</strong> · Bobot ${s.bobot}
         <span class="jp-sumber ${s.benar ? "jp-ikut" : "jp-khusus"}">${s.benar ? "Benar" : "Salah"}</span></div></div>`).join("");
