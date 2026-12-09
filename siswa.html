@@ -872,7 +872,7 @@
         <div class="layout">
           <div>
             <div class="card section">
-              <div class="section-title"><h2>Absensi Saya Bulan Ini</h2><span class="link" onclick="loadData()">↻ Muat Ulang</span></div>
+              <div class="section-title"><h2>Absensi Saya Bulan Ini</h2><span class="link" onclick="muatUlang(this, loadData)">↻ Muat Ulang</span></div>
               <div class="rekap-chips" id="rekapBulan"></div>
               <div class="table-wrap stack">
                 <table>
@@ -917,7 +917,7 @@
           <div class="card stat"><div class="stat-icon yellow">Rp</div><div><div class="label" style="color:#b98200">Total Dibayar</div><div class="number" id="sppTotalRp" style="font-size:18px">Rp 0</div><small>dari yang lunas</small></div></div>
         </div>
         <div class="card section">
-          <div class="section-title"><h2>Daftar Pembayaran</h2><span class="link" onclick="loadData()">↻ Muat Ulang</span></div>
+          <div class="section-title"><h2>Daftar Pembayaran</h2><span class="link" onclick="muatUlang(this, loadData)">↻ Muat Ulang</span></div>
           <div class="filter-row">
             <select id="sppFilterBulan" onchange="renderSPP()"></select>
             <select id="sppFilterStatus" onchange="renderSPP()">
@@ -968,7 +968,7 @@
           <div class="info-row"><span>ID Siswa</span><span id="profId2">—</span></div>
           <div class="info-row"><span>Kelas yang diikuti</span><div class="chips" id="profKelas"></div></div>
           <div class="btn-row">
-            <button class="btn primary" onclick="loadData()">↻ Muat Ulang Data</button>
+            <button class="btn primary" onclick="muatUlang(this, loadData)">↻ Muat Ulang Data</button>
             <button class="btn danger" onclick="handleLogout()">Keluar</button>
           </div>
           <details class="diagnosa" id="diagnosa" ontoggle="renderDiagnosa()">
@@ -1409,7 +1409,7 @@ setInterval(() => { if (siswa && dataSudahDimuat && !document.hidden) { renderBe
 document.addEventListener("visibilitychange", () => { if (!document.hidden && siswa) loadData(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSidebar(); });
 
-Object.assign(window, { handleLogout, absenSekarang, salinDiagnosa, renderDiagnosa, showPage, toggleSidebar, closeSidebar, loadData, renderSPP });
+Object.assign(window, { tampilkanToast, handleLogout, absenSekarang, salinDiagnosa, renderDiagnosa, showPage, toggleSidebar, closeSidebar, loadData, renderSPP });
 
 /* ===== Sesi & keamanan halaman (login dilakukan di index.html) ===== */
 /* ===== Jam per hari ===== */
@@ -1692,6 +1692,27 @@ async function postAksi(action, muatan) {
 }
 Object.assign(window, { mulaiUjianSiswa, pilihJawaban, selesaiUjianSiswa, lanjutkanUjian });
 </script>
-<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}/* ===== Tombol muat ulang: tanda memuat, konfirmasi, dan notifikasi gagal ===== */
+async function muatUlang(el, fn) {
+  if (!el || el.dataset.memuat === "1") return;
+  el.dataset.memuat = "1";
+  const teksAsli = el.innerHTML;
+  el.innerHTML = "⟳ Memuat…";
+  el.style.opacity = ".6";
+  el.style.pointerEvents = "none";
+  try {
+    await fn();
+    if (document.querySelector(".error-banner")) return;
+    tampilkanToast("✓ Data diperbarui");
+  } catch (err) {
+    alert("Gagal memuat ulang: " + (err.message || err));
+  } finally {
+    el.innerHTML = teksAsli;
+    el.style.opacity = "";
+    el.style.pointerEvents = "";
+    delete el.dataset.memuat;
+  }
+}
+</script>
 </body>
 </html>

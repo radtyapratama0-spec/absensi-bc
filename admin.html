@@ -879,7 +879,7 @@
       <div class="layout">
         <div>
           <div class="card section">
-            <div class="section-title"><h2>Absensi Harian</h2><span class="link" onclick="loadData()">↻ Muat Ulang</span></div>
+            <div class="section-title"><h2>Absensi Harian</h2><span class="link" onclick="muatUlang(this, loadData)">↻ Muat Ulang</span></div>
             <div class="harian-bar">
               <button class="nav-minggu" onclick="geserMinggu(-1)" aria-label="Minggu sebelumnya">‹</button>
               <div class="minggu-label" id="mingguLabel">—</div>
@@ -949,7 +949,7 @@
           <button class="btn-kecil" id="jpTabGuru" onclick="setTabJadwal('guru')">Guru</button>
         </div>
         <div class="card section" id="jpKelasCard">
-          <div class="section-title"><h2>Semua Kelas</h2><span class="link" onclick="loadData()">↻ Muat Ulang</span></div>
+          <div class="section-title"><h2>Semua Kelas</h2><span class="link" onclick="muatUlang(this, loadData)">↻ Muat Ulang</span></div>
           <div class="hint-box" id="jadwalHint"></div>
           <div class="table-wrap stack">
             <table>
@@ -959,7 +959,7 @@
           </div>
         </div>
               <div class="card section" id="jpSiswaCard" style="display:none">
-          <div class="section-title"><h2>Jadwal per Siswa</h2><span class="link" onclick="loadData()">↻ Muat Ulang</span></div>
+          <div class="section-title"><h2>Jadwal per Siswa</h2><span class="link" onclick="muatUlang(this, loadData)">↻ Muat Ulang</span></div>
           <div class="harian-bar"><select id="jpSiswaKelas" onchange="renderJadwalSiswa()" style="flex:1;padding:9px 10px;border:1px solid #dce3ed;border-radius:10px;font:inherit"></select></div>
           <div class="hint-box">Kosongkan hari atau jam untuk ikut jadwal kelas. Perubahan berlaku sejak disimpan dan tidak mengubah absensi yang sudah tercatat.</div>
           <div class="table-wrap stack">
@@ -970,7 +970,7 @@
           </div>
         </div>
         <div class="card section" id="jpGuruCard" style="display:none">
-          <div class="section-title"><h2>Jadwal per Guru</h2><span class="link" onclick="loadData()">↻ Muat Ulang</span></div>
+          <div class="section-title"><h2>Jadwal per Guru</h2><span class="link" onclick="muatUlang(this, loadData)">↻ Muat Ulang</span></div>
           <div class="hint-box">Kelas yang diajar guru ditetapkan di sheet GuruKelas. Di sini hanya jam dan hari khususnya. Kosong = ikut jadwal kelas.</div>
           <div class="table-wrap stack">
             <table>
@@ -989,7 +989,7 @@
           <div class="harian-bar">
             <label style="font-weight:800;color:#4a5b78;font-size:13px">Bulan</label>
             <input type="month" id="rkBulan" onchange="loadRangkuman()" style="padding:9px 10px;border:1px solid #dce3ed;border-radius:10px;font:inherit;color:#273957">
-            <button class="btn-kecil" onclick="loadRangkuman()">↻ Muat Ulang</button>
+            <button class="btn-kecil" onclick="muatUlang(this, loadRangkuman)">↻ Muat Ulang</button>
           </div>
           <div class="ringkas-hari" id="rkStatus"></div>
           <div class="stats">
@@ -1035,7 +1035,7 @@
           <div class="harian-bar">
             <label style="font-weight:800;color:#4a5b78;font-size:13px">Bulan</label>
             <input type="month" id="lgBulan" onchange="loadRekapTentor(elId('lgBulan').value)" style="padding:9px 10px;border:1px solid #dce3ed;border-radius:10px;font:inherit;color:#273957">
-            <button class="btn-kecil" onclick="loadRekapTentor(elId('lgBulan').value)">↻ Muat Ulang</button>
+            <button class="btn-kecil" onclick="muatUlang(this, () => loadRekapTentor(elId('lgBulan').value))">↻ Muat Ulang</button>
           </div>
         </div>
         <div class="card section">
@@ -1113,7 +1113,7 @@
         <div class="card section">
           <div class="harian-bar">
             <input id="akunCari" placeholder="Cari nama siswa" oninput="renderAkunSiswa()" style="flex:1;min-width:160px;padding:9px 10px;border:1px solid #dce3ed;border-radius:10px;font:inherit">
-            <button class="btn-kecil" onclick="loadAkunSiswa()">↻ Muat Ulang</button>
+            <button class="btn-kecil" onclick="muatUlang(this, loadAkunSiswa)">↻ Muat Ulang</button>
           </div>
           <div class="hint-box">Daftar ini berisi siswa dari sheet SiswaKelas. Password tidak bisa dilihat lagi setelah disimpan, jadi catat saat ditampilkan.</div>
           <div class="table-wrap stack">
@@ -1147,7 +1147,7 @@
           <div><h1>Ujian</h1><p>Kelola bank soal dan ujian semua kelas, termasuk milik guru</p></div>
         </div>
         <div class="card section">
-          <div class="section-title"><h2>Bank Soal</h2><span class="link" onclick="loadUjianAdmin()">↻ Muat Ulang</span></div>
+          <div class="section-title"><h2>Bank Soal</h2><span class="link" onclick="muatUlang(this, loadUjianAdmin)">↻ Muat Ulang</span></div>
           <div class="form-row"><label>Kelas</label><select id="uaBsKelas" onchange="renderBankAdmin()"></select></div>
           <div id="uaBsList"></div>
           <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:800;color:#3978ee">+ Tambah / ubah soal</summary>
@@ -1204,7 +1204,7 @@
         <div class="card section">
           <div class="section-title">
             <h2>Daftar Pembayaran SPP</h2>
-            <span class="link" onclick="loadData()">↻ Muat Ulang</span>
+            <span class="link" onclick="muatUlang(this, loadData)">↻ Muat Ulang</span>
           </div>
           <div class="filter-row">
             <select id="sppFilterBulan" onchange="renderLaporanSPP()"></select>
@@ -2054,7 +2054,7 @@ function renderJadwalSiswa() {
       <td data-label="Hari">${escapeHtml(hari || "-")}</td>
       <td data-label="Jam">${escapeHtml(jh.teks)}</td>
       <td data-label="Sumber">${jh.khusus ? `<span class="jp-sumber jp-khusus">Khusus</span>` : `<span class="jp-sumber jp-ikut">Ikut kelas</span>`}</td>
-      <td data-label="Aksi"><button class="edit" data-nama="${escapeAttr(x.Nama)}" data-kode="${escapeAttr(kode)}" onclick="bukaJadwalSiswa(this)">✎ Atur</button></td>
+      <td data-label="Aksi"><div class="u-aksi"><button class="edit" data-nama="${escapeAttr(x.Nama)}" data-kode="${escapeAttr(kode)}" onclick="bukaJadwalSiswa(this)">✎ Atur</button><button class="edit" style="color:#d93c47" data-khusus="${jh.khusus ? "1" : "0"}" data-nama="${escapeAttr(x.Nama)}" data-kode="${escapeAttr(kode)}" onclick="hapusJadwalSiswa(this)">Hapus</button></div></td>
     </tr>`;
   }).join("");
 }
@@ -2072,7 +2072,7 @@ function renderJadwalGuru() {
       <td data-label="Hari">${escapeHtml(hari || "-")}</td>
       <td data-label="Jam">${escapeHtml(jh.teks)}</td>
       <td data-label="Sumber">${jh.khusus ? `<span class="jp-sumber jp-khusus">Khusus</span>` : `<span class="jp-sumber jp-ikut">Ikut kelas</span>`}</td>
-      <td data-label="Aksi"><button class="edit" data-id="${escapeAttr(g.IDGuru)}" data-kode="${escapeAttr(g.KodeKelas)}" onclick="bukaJadwalGuru(this)">✎ Atur</button></td>
+      <td data-label="Aksi"><div class="u-aksi"><button class="edit" data-id="${escapeAttr(g.IDGuru)}" data-kode="${escapeAttr(g.KodeKelas)}" onclick="bukaJadwalGuru(this)">✎ Atur</button><button class="edit" style="color:#d93c47" data-khusus="${jh.khusus ? "1" : "0"}" data-id="${escapeAttr(g.IDGuru)}" data-kode="${escapeAttr(g.KodeKelas)}" onclick="hapusJadwalGuru(this)">Hapus</button></div></td>
     </tr>`;
   }).join("");
 }
@@ -2090,6 +2090,19 @@ function bukaJadwalGuru(btn) {
   bukaFormJadwal(`Jadwal guru ${jpIdGuru} · ${jpKode}`, g, k);
 }
 function normKunciAdm(s) { return String(s == null ? "" : s).toLowerCase().replace(/[^a-z0-9]/g, ""); }
+
+// Menghapus jadwal khusus: siswa atau guru kembali mengikuti jadwal kelas. Keanggotaan kelas tidak berubah.
+async function hapusJadwalSiswa(btn) { await hapusJadwalKhusus("Siswa", btn.dataset.nama, btn.dataset.kode, "siswa " + btn.dataset.nama, btn.dataset.khusus === "1"); }
+async function hapusJadwalGuru(btn) { await hapusJadwalKhusus("Guru", btn.dataset.id, btn.dataset.kode, "guru " + btn.dataset.id, btn.dataset.khusus === "1"); }
+async function hapusJadwalKhusus(tipe, id, kode, label, adaKhusus) {
+  if (!adaKhusus) { alert(`${label.charAt(0).toUpperCase() + label.slice(1)} masih mengikuti jadwal kelas ${kode}, jadi tidak ada jadwal khusus yang perlu dihapus.\n\nUntuk mengubah hari atau jam, pakai tombol Atur.`); return; }
+  if (!confirm(`Hapus jadwal khusus ${label} di kelas ${kode}?\n\n${label.charAt(0).toUpperCase() + label.slice(1)} kembali mengikuti jadwal kelas. Keanggotaan kelasnya tidak dihapus.`)) return;
+  try {
+    await postAdmin("updateJadwalPersonalHarian", { tipe: tipe, id: id, kode: kode, perHari: [] });
+    tampilkanToast("✓ Jadwal khusus dihapus, kembali mengikuti jadwal kelas.");
+    await loadData();
+  } catch (err) { alert(err.message || err); }
+}
 
 function bukaFormJadwal(judul, baris, k) {
   jpKelasDasar = k || null;
@@ -2771,23 +2784,54 @@ function ubahSoalFormAdmin(id) {
   elId("uaStGambarC").textContent = s.GambarC ? "📷 terpasang" : "";
   elId("uaStGambarD").textContent = s.GambarD ? "📷 terpasang" : "";
 }
+/* ===== Gambar soal: perkecil di browser sebelum diunggah ===== */
+async function kompresGambarSoal(file) {
+  const img = await new Promise(function (res, rej) {
+    const url = URL.createObjectURL(file);
+    const i = new Image();
+    i.onload = function () { URL.revokeObjectURL(url); res(i); };
+    i.onerror = function () { URL.revokeObjectURL(url); rej(new Error("File tidak bisa dibaca sebagai gambar.")); };
+    i.src = url;
+  });
+  const batas = 1280;
+  const skala = Math.min(1, batas / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.max(1, Math.round(img.naturalWidth * skala)), h = Math.max(1, Math.round(img.naturalHeight * skala));
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(img, 0, 0, w, h);
+  for (const mutu of [0.85, 0.75, 0.65, 0.5]) {
+    const dataUrl = c.toDataURL("image/jpeg", mutu);
+    const data = dataUrl.split(",")[1];
+    const pad = data.endsWith("==") ? 2 : (data.endsWith("=") ? 1 : 0);
+    const bytes = Math.floor(data.length * 3 / 4) - pad;
+    if (bytes <= 500 * 1024) return { mime: "image/jpeg", data: data };
+  }
+  throw new Error("Gambar masih terlalu besar setelah dikecilkan. Pilih gambar yang lebih sederhana.");
+}
+function pesanGagalUnggah(err) {
+  const teks = String((err && err.message) || err || "");
+  if (/Failed to fetch|NetworkError|network/i.test(teks)) return "Gagal terhubung ke server saat mengunggah gambar. Periksa koneksi lalu coba lagi.";
+  return teks || "Gagal mengunggah gambar.";
+}
+
 async function unggahGambarAdmin(slot, input) {
   const f = input.files[0];
   if (!f) return;
-  if (f.size > 500 * 1024) { alert("Ukuran gambar maksimal 500 KB."); input.value = ""; return; }
-  if (!/image\/(jpeg|png)/.test(f.type)) { alert("Gunakan gambar JPG atau PNG."); input.value = ""; return; }
+  if (!/^image\/(jpeg|png)$/.test(f.type)) { alert("Gunakan gambar JPG atau PNG."); input.value = ""; return; }
   const kode = elId("uaBsKelas").value;
   const status = elId("uaSt" + "Gambar" + slot);
   status.textContent = "Mengunggah…";
   try {
-    const dataUrl = await fileKeDataUrlAdm(f);
-    const d = await postAdmin("unggahGambarSoal", { kodeKelas: kode, slot: slot, dataUrl: dataUrl });
+    const g = await kompresGambarSoal(f);
+    const d = await postAdmin("unggahGambarSoal", { kodeKelas: kode, mime: g.mime, data: g.data });
     elId("uaGambar" + slot).value = d.path;
     status.textContent = "📷 terpasang";
   } catch (err) {
     status.textContent = "";
     input.value = "";
-    alert(err.message || err);
+    alert(pesanGagalUnggah(err));
   }
 }
 async function simpanSoalAdmin() {
@@ -3097,6 +3141,27 @@ window.addEventListener('pageshow', e => {
 });
 
 </script>
-<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}/* ===== Tombol muat ulang: tanda memuat, konfirmasi, dan notifikasi gagal ===== */
+async function muatUlang(el, fn) {
+  if (!el || el.dataset.memuat === "1") return;
+  el.dataset.memuat = "1";
+  const teksAsli = el.innerHTML;
+  el.innerHTML = "⟳ Memuat…";
+  el.style.opacity = ".6";
+  el.style.pointerEvents = "none";
+  try {
+    await fn();
+    if (document.querySelector(".error-banner")) return;
+    tampilkanToast("✓ Data diperbarui");
+  } catch (err) {
+    alert("Gagal memuat ulang: " + (err.message || err));
+  } finally {
+    el.innerHTML = teksAsli;
+    el.style.opacity = "";
+    el.style.pointerEvents = "";
+    delete el.dataset.memuat;
+  }
+}
+</script>
 </body>
 </html>

@@ -898,7 +898,7 @@
         <div class="layout">
           <div>
             <div class="card section">
-              <div class="section-title"><h2>Absen Saya Hari Ini</h2><span class="link" onclick="loadData()">↻ Muat Ulang</span></div>
+              <div class="section-title"><h2>Absen Saya Hari Ini</h2><span class="link" onclick="muatUlang(this, loadData)">↻ Muat Ulang</span></div>
               <div id="absenBox"><div class="empty-note">Memuat data…</div></div>
             </div>
           </div>
@@ -935,7 +935,7 @@
           <div class="card stat"><div class="stat-icon red">×</div><div><div class="label" style="color:#d93c47">Alfa</div><div class="number" id="cAlfa">0</div><small>bulan ini</small></div></div>
         </div>
         <div class="card section">
-          <div class="section-title"><h2 id="absensiJudul">Riwayat Absensi</h2><span class="link" onclick="loadData()">↻ Muat Ulang</span></div>
+          <div class="section-title"><h2 id="absensiJudul">Riwayat Absensi</h2><span class="link" onclick="muatUlang(this, loadData)">↻ Muat Ulang</span></div>
           <div class="table-wrap stack">
             <table>
               <thead><tr><th>Tanggal</th><th>Jam Masuk</th><th>Status</th></tr></thead>
@@ -1002,7 +1002,7 @@
           <div class="info-row"><span>ID Guru</span><span id="profId2">—</span></div>
           <div class="info-row"><span>Kelas yang diajar</span><div class="chips" id="profKelas"></div></div>
           <div class="btn-row">
-            <button class="btn primary" onclick="loadData()">↻ Muat Ulang Data</button>
+            <button class="btn primary" onclick="muatUlang(this, loadData)">↻ Muat Ulang Data</button>
             <button class="btn danger" onclick="handleLogout()">Keluar</button>
           </div>
         </div>
@@ -1341,7 +1341,7 @@ window.addEventListener("pageshow", e => { if (e.persisted && !ambilSesi()) loca
 setInterval(() => { if (guru && dataSudahDimuat && !document.hidden) renderBeranda(); }, 30000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && guru) loadData(); });
 
-Object.assign(window, { showPage, toggleSidebar, closeSidebar, handleLogout, loadData, absenGuruSekarang });
+Object.assign(window, { tampilkanToast, showPage, toggleSidebar, closeSidebar, handleLogout, loadData, absenGuruSekarang });
 
 /* ---------- mulai ---------- */
 (function mulai() {
@@ -1383,24 +1383,55 @@ function bacaFileBase64(file) {
   });
 }
 
+/* ===== Gambar soal: perkecil di browser sebelum diunggah ===== */
+async function kompresGambarSoal(file) {
+  const img = await new Promise(function (res, rej) {
+    const url = URL.createObjectURL(file);
+    const i = new Image();
+    i.onload = function () { URL.revokeObjectURL(url); res(i); };
+    i.onerror = function () { URL.revokeObjectURL(url); rej(new Error("File tidak bisa dibaca sebagai gambar.")); };
+    i.src = url;
+  });
+  const batas = 1280;
+  const skala = Math.min(1, batas / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.max(1, Math.round(img.naturalWidth * skala)), h = Math.max(1, Math.round(img.naturalHeight * skala));
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(img, 0, 0, w, h);
+  for (const mutu of [0.85, 0.75, 0.65, 0.5]) {
+    const dataUrl = c.toDataURL("image/jpeg", mutu);
+    const data = dataUrl.split(",")[1];
+    const pad = data.endsWith("==") ? 2 : (data.endsWith("=") ? 1 : 0);
+    const bytes = Math.floor(data.length * 3 / 4) - pad;
+    if (bytes <= 500 * 1024) return { mime: "image/jpeg", data: data };
+  }
+  throw new Error("Gambar masih terlalu besar setelah dikecilkan. Pilih gambar yang lebih sederhana.");
+}
+function pesanGagalUnggah(err) {
+  const teks = String((err && err.message) || err || "");
+  if (/Failed to fetch|NetworkError|network/i.test(teks)) return "Gagal terhubung ke server saat mengunggah gambar. Periksa koneksi lalu coba lagi.";
+  return teks || "Gagal mengunggah gambar.";
+}
+
 async function unggahGambarBank(input, idHidden) {
   const file = input.files && input.files[0];
   const status = input.parentElement.querySelector(".gambar-status");
   if (!file) return;
   if (!/^image\/(jpeg|png)$/.test(file.type)) { input.value = ""; return alert("Gambar harus JPG atau PNG."); }
-  if (file.size > 500 * 1024) { input.value = ""; return alert("Ukuran gambar maksimal 500 KB. Kecilkan dulu gambarnya."); }
   const kodeKelas = document.getElementById("bsKelas").value;
   if (!kodeKelas) { input.value = ""; return alert("Pilih kelas dulu sebelum mengunggah gambar."); }
   status.textContent = "Mengunggah…";
   try {
-    const data = await bacaFileBase64(file);
-    const d = await postAksi("unggahGambarSoal", { kodeKelas: kodeKelas, mime: file.type, data: data });
+    const g = await kompresGambarSoal(file);
+    const d = await postAksi("unggahGambarSoal", { kodeKelas: kodeKelas, mime: g.mime, data: g.data });
     document.getElementById(idHidden).value = d.path;
     status.textContent = "✓ " + file.name;
   } catch (err) {
     input.value = ""; status.textContent = "";
     document.getElementById(idHidden).value = "";
-    alert(err.message || err);
+    alert(pesanGagalUnggah(err));
   }
 }
 
@@ -1529,10 +1560,24 @@ async function bukaUlangSesiGuru(idUjian, nama) {
   try { await postAksi("bukaUlangSesi", { idUjian: idUjian, nama: nama }); tampilkanToast("✓ Sesi dibuka ulang."); await loadData(); }
   catch (err) { alert(err.message || err); }
 }
+/* ===== Ringkasan pelanggaran ujian ===== */
+function ringkasanPelanggaranHTML(d) {
+  const label = { pindah_tab: "Pindah tab", pindah_aplikasi: "Pindah aplikasi", fokus_hilang: "Fokus hilang", keluar_layar_penuh: "Keluar layar penuh" };
+  const jumlah = Number(d.pelanggaran || 0);
+  const log = (d.logPelanggaran || []).map(function (x) {
+    const w = new Date(Number(x.waktu));
+    const jam = isNaN(w) ? "-" : w.toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    return `<li>${escapeHtml(jam)} · ${escapeHtml(label[x.jenis] || x.jenis)}</li>`;
+  }).join("");
+  return `<div style="margin-bottom:10px;padding:10px 12px;border-radius:12px;background:${jumlah > 0 ? "#fdecee" : "#eef7f1"}">
+    <strong style="color:${jumlah > 0 ? "#b42330" : "#1e7a4a"}">Pelanggaran: ${jumlah}</strong>${jumlah > 0 ? `<ul style="margin:6px 0 0 18px;font-size:13px">${log}</ul>` : ` <span style="font-size:13px">· tidak ada pelanggaran tercatat</span>`}
+  </div>`;
+}
+
 async function lihatDetailSesi(idSesi) {
   try {
     const d = await postAksi("detailSesi", { idSesi: idSesi });
-    document.getElementById("detailIsiGuru").innerHTML = `<p style="margin-bottom:8px"><strong>${escapeHtml(d.nama)}</strong> · ${escapeHtml(d.status)} · Skor ${d.skor !== "" ? escapeHtml(d.skor) : "-"}</p>` +
+    document.getElementById("detailIsiGuru").innerHTML = ringkasanPelanggaranHTML(d) + `<p style="margin-bottom:8px"><strong>${escapeHtml(d.nama)}</strong> · ${escapeHtml(d.status)} · Skor ${d.skor !== "" ? escapeHtml(d.skor) : "-"}</p>` +
       d.soal.map(s => `<div class="u-soal"><p>${s.no}. ${escapeHtml(s.pertanyaan)}</p>
         <div style="font-size:13px">Jawab: <strong>${escapeHtml(s.jawaban || "(kosong)")}</strong> · Kunci: <strong>${escapeHtml(s.kunci)}</strong> · Bobot ${s.bobot}
         <span class="jp-sumber ${s.benar ? "jp-ikut" : "jp-khusus"}">${s.benar ? "Benar" : "Salah"}</span></div></div>`).join("");
@@ -1542,6 +1587,27 @@ async function lihatDetailSesi(idSesi) {
 }
 function tutupDetail() { document.getElementById("detailCardGuru").style.display = "none"; }
 </script>
-<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}/* ===== Tombol muat ulang: tanda memuat, konfirmasi, dan notifikasi gagal ===== */
+async function muatUlang(el, fn) {
+  if (!el || el.dataset.memuat === "1") return;
+  el.dataset.memuat = "1";
+  const teksAsli = el.innerHTML;
+  el.innerHTML = "⟳ Memuat…";
+  el.style.opacity = ".6";
+  el.style.pointerEvents = "none";
+  try {
+    await fn();
+    if (document.querySelector(".error-banner")) return;
+    tampilkanToast("✓ Data diperbarui");
+  } catch (err) {
+    alert("Gagal memuat ulang: " + (err.message || err));
+  } finally {
+    el.innerHTML = teksAsli;
+    el.style.opacity = "";
+    el.style.pointerEvents = "";
+    delete el.dataset.memuat;
+  }
+}
+</script>
 </body>
 </html>
