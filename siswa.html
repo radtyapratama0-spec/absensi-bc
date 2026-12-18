@@ -1468,7 +1468,7 @@ function renderUjianSiswa() {
     else status = u.statusUjian === "Dibuka" ? "Belum dikerjakan" : "Ujian belum dibuka";
     return `<div class="u-kartu">
       <h3>${escapeHtml(u.judul)}</h3>
-      <div class="u-meta">${escapeHtml(u.kodeKelas)} · ${escapeHtml(u.jumlahSoal)} soal · ${escapeHtml(u.durasiMenit)} menit</div>
+      <div class="u-meta">${escapeHtml(u.kodeKelas)}${u.bagian ? " · <strong>" + escapeHtml(u.bagian) + "</strong>" : ""} · ${escapeHtml(u.jumlahSoal)} soal · ${escapeHtml(u.durasiMenit)} menit</div>
       <div><strong>${status}</strong></div>
       <div class="u-aksi">${aksi}</div>
     </div>`;

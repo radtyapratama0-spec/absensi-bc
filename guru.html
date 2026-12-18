@@ -950,10 +950,12 @@
         <div class="heading"><div><h1>Ujian</h1><p>Bank soal, buat ujian dengan token, dan buka nilai</p></div></div>
         <div class="card section">
           <div class="section-title"><h2>Bank Soal</h2></div>
-          <div class="form-row"><label>Kelas</label><select id="bsKelas" onchange="renderBankGuru()"></select></div>
+          <div class="form-row"><label>Kelas</label><select id="bsKelas" onchange="segarkanBagianGuru(); renderBankGuru()"></select></div>
+          <div class="form-row"><label>Bagian</label><select id="bsBagianFilter" onchange="renderBankGuru()"></select></div>
           <div id="bsList"></div>
           <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:800;color:#3978ee">+ Tambah soal</summary>
             <input type="hidden" id="bsId">
+            <div class="form-row"><label>Bagian soal (dari daftar Bagian)</label><select id="bsBagian"></select></div>
             <div class="form-row"><label>Pertanyaan</label><textarea id="bsPertanyaan" rows="3" style="width:100%"></textarea></div>
             <div class="form-row"><label>Opsi A</label><input id="bsA"></div>
             <div class="form-row"><label>Opsi B</label><input id="bsB"></div>
@@ -974,7 +976,8 @@
         </div>
         <div class="card section">
           <div class="section-title"><h2>Buat Ujian</h2></div>
-          <div class="form-row"><label>Kelas</label><select id="buKelas"></select></div>
+          <div class="form-row"><label>Kelas</label><select id="buKelas" onchange="segarkanBagianGuru()"></select></div>
+          <div class="form-row"><label>Bagian (satu ujian = satu bagian, punya token sendiri)</label><select id="buBagian"></select></div>
           <div class="form-row"><label>Judul ujian</label><input id="buJudul" maxlength="120" placeholder="cth: UH Bab 2"></div>
           <div class="form-row"><label>Jumlah soal per siswa</label><input id="buJumlah" type="number" min="1" max="100" value="10"></div>
           <div class="form-row"><label>Durasi (menit)</label><input id="buDurasi" type="number" min="5" max="240" value="30"></div>
@@ -1121,7 +1124,7 @@ async function loadData() {
     siswaKelasSaya = data.siswaKelas || [];
     absensiHariIni = data.absensiHariIni || [];
     absensiBulanIni = data.absensiBulanIni || [];
-    bankSoalGuru = data.bankSoal || []; ujianGuru = data.ujian || []; sesiUjianGuru = data.sesiUjian || [];
+    bankSoalGuru = data.bankSoal || []; ujianGuru = data.ujian || []; sesiUjianGuru = data.sesiUjian || []; bagianGuru = data.bagian || [];
     absenGuruHari = data.absenGuruHariIni || [];
     absenGuruBulan = data.absenGuruBulanIni || [];
     waktuServer = data.waktuServer ? Object.assign({}, data.waktuServer, { diambil: Date.now() }) : null;
@@ -1356,7 +1359,7 @@ Object.assign(window, { tampilkanToast, showPage, toggleSidebar, closeSidebar, h
 })();
 
 /* ===== Ujian (guru) ===== */
-let bankSoalGuru = [], ujianGuru = [], sesiUjianGuru = [];
+let bankSoalGuru = [], ujianGuru = [], sesiUjianGuru = [], bagianGuru = [];
 
 async function postAksi(action, muatan) {
   const res = await fetch(API_URL, {
@@ -1447,17 +1450,43 @@ async function hapusUjianGuru(id) {
   } catch (err) { alert(err.message || err); }
 }
 
+/* ===== Bagian soal (guru): hanya bagian untuk mata pelajaran kelas yang diajar ===== */
+function normBagianG(s) { return String(s == null ? "" : s).toLowerCase().replace(/[^a-z0-9]/g, ""); }
+function mapelKelasGuru(kode) {
+  const k = kelasSaya.find(x => normKode(x.Kode) === normKode(kode));
+  return k ? String(k.MataPelajaran || "").trim() : "";
+}
+function isiBagianGuru(sel, kode, pilih, semua) {
+  const m = normBagianG(mapelKelasGuru(kode));
+  const daftar = bagianGuru.filter(b => normBagianG(b.MataPelajaran) === m).map(b => String(b.Nama));
+  const awal = sel.value;
+  sel.innerHTML = (semua ? `<option value="">Semua bagian</option>` : `<option value="">-- Pilih bagian --</option>`) +
+    daftar.map(n => `<option value="${escapeAttr(n)}">${escapeHtml(n)}</option>`).join("");
+  if (pilih && daftar.includes(pilih)) sel.value = pilih;
+  else if (awal && daftar.includes(awal)) sel.value = awal;
+}
+function segarkanBagianGuru(pilihForm) {
+  const kb = document.getElementById("bsKelas") ? document.getElementById("bsKelas").value : "";
+  const ku = document.getElementById("buKelas") ? document.getElementById("buKelas").value : "";
+  const f = document.getElementById("bsBagianFilter"), fm = document.getElementById("bsBagian"), fb = document.getElementById("buBagian");
+  if (f) isiBagianGuru(f, kb, "", true);
+  if (fm) isiBagianGuru(fm, kb, pilihForm || "", false);
+  if (fb) isiBagianGuru(fb, ku, "", false);
+}
+
 function renderUjianGuru() {
   const opsi = kelasUnikGuru().map(k => `<option value="${escapeAttr(k.Kode)}">${escapeHtml(k.Kode)} · ${escapeHtml(k.MataPelajaran)}</option>`).join("");
   const bs = document.getElementById("bsKelas"), bu = document.getElementById("buKelas");
   if (bs) { const v = bs.value; bs.innerHTML = opsi; if (v) bs.value = v; }
   if (bu) { const v = bu.value; bu.innerHTML = opsi; if (v) bu.value = v; }
+  segarkanBagianGuru();
   renderBankGuru();
   renderDaftarUjianGuru();
 }
 function renderBankGuru() {
   const kode = document.getElementById("bsKelas").value;
-  const daftar = bankSoalGuru.filter(s => normKode(s.KodeKelas) === normKode(kode));
+  const bagianPilih = document.getElementById("bsBagianFilter") ? document.getElementById("bsBagianFilter").value : "";
+  const daftar = bankSoalGuru.filter(s => normKode(s.KodeKelas) === normKode(kode) && (!bagianPilih || normBagianG(s.Bagian) === normBagianG(bagianPilih)));
   document.getElementById("bsList").innerHTML = daftar.length
     ? daftar.map((s, i) => `<div class="u-soal"><p>${i + 1}. ${escapeHtml(s.Pertanyaan)}</p>
         <div class="meta" style="font-size:12.5px;color:#65738b">A. ${escapeHtml(s.OpsiA)} · B. ${escapeHtml(s.OpsiB)} · C. ${escapeHtml(s.OpsiC)} · D. ${escapeHtml(s.OpsiD)}</div>
@@ -1475,6 +1504,7 @@ function ubahSoalForm(id) {
   document.getElementById("bsA").value = s.OpsiA; document.getElementById("bsB").value = s.OpsiB;
   document.getElementById("bsC").value = s.OpsiC; document.getElementById("bsD").value = s.OpsiD;
   document.getElementById("bsKunci").value = s.Kunci; document.getElementById("bsBobot").value = s.Bobot;
+  segarkanBagianGuru(s.Bagian || "");
   document.getElementById("bsGambarPertanyaan").value = s.GambarPertanyaan || ""; document.getElementById("bsGambarA").value = s.GambarA || "";
   document.getElementById("bsGambarB").value = s.GambarB || ""; document.getElementById("bsGambarC").value = s.GambarC || ""; document.getElementById("bsGambarD").value = s.GambarD || "";
 }
@@ -1493,6 +1523,7 @@ async function simpanSoal() {
     opsiA: document.getElementById("bsA").value, opsiB: document.getElementById("bsB").value,
     opsiC: document.getElementById("bsC").value, opsiD: document.getElementById("bsD").value,
     kunci: document.getElementById("bsKunci").value, bobot: document.getElementById("bsBobot").value,
+    bagian: document.getElementById("bsBagian").value,
     gambarPertanyaan: document.getElementById("bsGambarPertanyaan").value, gambarA: document.getElementById("bsGambarA").value,
     gambarB: document.getElementById("bsGambarB").value, gambarC: document.getElementById("bsGambarC").value, gambarD: document.getElementById("bsGambarD").value
   };
@@ -1512,6 +1543,7 @@ async function hapusSoalGuru(id) {
 async function buatUjianGuru() {
   const muatan = {
     kodeKelas: document.getElementById("buKelas").value,
+    bagian: document.getElementById("buBagian").value,
     judul: document.getElementById("buJudul").value,
     jumlahSoal: document.getElementById("buJumlah").value,
     durasiMenit: document.getElementById("buDurasi").value
@@ -1544,7 +1576,7 @@ function renderDaftarUjianGuru() {
       : `<tr><td colspan="4" class="empty-note">Belum ada siswa yang memulai.</td></tr>`;
     return `<div class="u-kartu">
       <h3>${escapeHtml(u.Judul)}</h3>
-      <div class="u-meta">${escapeHtml(u.KodeKelas)} · ${escapeHtml(u.JumlahSoal)} soal · ${escapeHtml(u.DurasiMenit)} menit · Status: <strong>${escapeHtml(u.Status)}</strong> · Nilai ${u.NilaiDibuka === "Ya" ? "dibuka" : "belum dibuka"} · ${selesai}/${sesi.length} selesai</div>
+      <div class="u-meta">${escapeHtml(u.KodeKelas)}${u.Bagian ? " · <strong>" + escapeHtml(u.Bagian) + "</strong>" : ""} · ${escapeHtml(u.JumlahSoal)} soal · ${escapeHtml(u.DurasiMenit)} menit · Status: <strong>${escapeHtml(u.Status)}</strong> · Nilai ${u.NilaiDibuka === "Ya" ? "dibuka" : "belum dibuka"} · ${selesai}/${sesi.length} selesai</div>
       <div>Token: <span class="u-chip">${escapeHtml(u.Token)}</span></div>
       <div class="u-aksi">${tombol.join("")}</div>
       <table class="u-tabel"><thead><tr><th>Siswa</th><th>Status</th><th>Skor</th><th>Aksi</th></tr></thead><tbody>${baris}</tbody></table>

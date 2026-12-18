@@ -1148,10 +1148,12 @@
         </div>
         <div class="card section">
           <div class="section-title"><h2>Bank Soal</h2><span class="link" onclick="muatUlang(this, loadUjianAdmin)">↻ Muat Ulang</span></div>
-          <div class="form-row"><label>Kelas</label><select id="uaBsKelas" onchange="renderBankAdmin()"></select></div>
+          <div class="form-row"><label>Kelas</label><select id="uaBsKelas" onchange="segarkanBagianBank(); renderBankAdmin()"></select></div>
+          <div class="form-row"><label>Bagian</label><select id="uaBsBagian" onchange="renderBankAdmin()"></select></div>
           <div id="uaBsList"></div>
           <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:800;color:#3978ee">+ Tambah / ubah soal</summary>
             <input type="hidden" id="uaBsId">
+            <div class="form-row"><label>Bagian soal (dari daftar Bagian)</label><select id="uaBagian"></select></div>
             <div class="form-row"><label>Pertanyaan</label><textarea id="uaPertanyaan" rows="3" style="width:100%"></textarea></div>
             <div class="form-row"><label>Gambar pertanyaan (JPG/PNG, maks 500 KB)</label><input type="file" accept="image/jpeg,image/png" onchange="unggahGambarAdmin('Pertanyaan', this)"><span class="u-gambar" id="uaStGambarPertanyaan"></span><input type="hidden" id="uaGambarPertanyaan"></div>
             <div class="form-row"><label>Opsi A</label><input id="uaA"></div>
@@ -1168,8 +1170,16 @@
           </details>
         </div>
         <div class="card section">
+          <div class="section-title"><h2>Daftar Bagian</h2><span class="link" onclick="muatUlang(this, loadUjianAdmin)">↻ Muat Ulang</span></div>
+          <p class="u-meta">Bagian dipakai untuk mengelompokkan soal dan ujian per mata pelajaran, misalnya Vocabulary dan Grammar untuk English.</p>
+          <div class="form-row"><label>Mata pelajaran</label><select id="uaBgMapel" onchange="renderDaftarBagian()"></select></div>
+          <div id="uaBgList"></div>
+          <div class="u-aksi"><input id="uaBgBaru" placeholder="Nama bagian baru, misalnya Vocabulary" maxlength="60" style="flex:1"><button class="btn primary" onclick="tambahBagianAdmin()">+ Tambah</button></div>
+        </div>
+        <div class="card section">
           <div class="section-title"><h2>Buat Ujian</h2></div>
-          <div class="form-row"><label>Kelas</label><select id="uaBuKelas"></select></div>
+          <div class="form-row"><label>Kelas</label><select id="uaBuKelas" onchange="segarkanBagianBuat()"></select></div>
+          <div class="form-row"><label>Bagian (satu ujian = satu bagian, punya token sendiri)</label><select id="uaBuBagian"></select></div>
           <div class="form-row"><label>Judul ujian</label><input id="uaBuJudul" maxlength="120"></div>
           <div class="form-row"><label>Jumlah soal per siswa</label><input id="uaBuJumlah" type="number" min="1" max="100" value="10"></div>
           <div class="form-row"><label>Durasi (menit)</label><input id="uaBuDurasi" type="number" min="5" max="240" value="30"></div>
@@ -2737,6 +2747,78 @@ let uaSoal = [], uaUjian = [], uaSesi = [], uaKelas = [];
 function fileKeDataUrlAdm(f) {
   return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error("Gagal membaca berkas.")); r.readAsDataURL(f); });
 }
+/* ===== Bagian soal (per mata pelajaran) ===== */
+let uaBagian = [];
+function mapelKelasAdm(kode) {
+  const k = kelasList.find(x => normKodeAdm(x.Kode) === normKodeAdm(kode));
+  return k ? String(k.MataPelajaran || "").trim() : "";
+}
+function bagianUntukKelasAdm(kode) {
+  const m = normKunciAdm(mapelKelasAdm(kode));
+  return uaBagian.filter(b => normKunciAdm(b.MataPelajaran) === m).map(b => String(b.Nama));
+}
+function isiPilihanBagianAdm(selectEl, kode, opsiAwal, pilihSemua) {
+  const daftar = bagianUntukKelasAdm(kode);
+  const awal = selectEl.value;
+  selectEl.innerHTML = (pilihSemua ? `<option value="">Semua bagian</option>` : `<option value="">-- Pilih bagian --</option>`) +
+    daftar.map(n => `<option value="${escapeAttr(n)}">${escapeHtml(n)}</option>`).join("");
+  if (opsiAwal && daftar.includes(opsiAwal)) selectEl.value = opsiAwal;
+  else if (awal && daftar.includes(awal)) selectEl.value = awal;
+  if (!daftar.length && !pilihSemua) selectEl.innerHTML = `<option value="">Belum ada bagian untuk mapel ini</option>`;
+}
+function segarkanBagianBank(pilih) {
+  const bs = elId("uaBsBagian"), fm = elId("uaBagian");
+  if (bs) isiPilihanBagianAdm(bs, elId("uaBsKelas").value, "", true);
+  if (fm) isiPilihanBagianAdm(fm, elId("uaBsKelas").value, pilih || "", false);
+}
+function segarkanBagianBuat() {
+  isiPilihanBagianAdm(elId("uaBuBagian"), elId("uaBuKelas").value, "", false);
+}
+function renderDaftarBagianPilihan() {
+  const sel = elId("uaBgMapel");
+  if (!sel) return;
+  const mapel = [...new Set(kelasList.map(k => String(k.MataPelajaran || "").trim()).filter(Boolean))];
+  const awal = sel.value;
+  sel.innerHTML = mapel.map(m => `<option value="${escapeAttr(m)}">${escapeHtml(m)}</option>`).join("");
+  if (awal && mapel.includes(awal)) sel.value = awal;
+  renderDaftarBagian();
+}
+function renderDaftarBagian() {
+  const mapel = elId("uaBgMapel").value;
+  const daftar = uaBagian.filter(b => normKunciAdm(b.MataPelajaran) === normKunciAdm(mapel));
+  elId("uaBgList").innerHTML = daftar.length ? daftar.map(b => `<div class="u-soal" style="display:flex;align-items:center;gap:8px;justify-content:space-between">
+      <strong>${escapeHtml(b.Nama)}</strong>
+      <span class="u-aksi" style="margin:0"><button class="edit" onclick="ubahBagianAdmin('${escapeAttr(b.ID)}','${escapeAttr(b.Nama)}')">✎ Ubah nama</button><button class="edit" style="color:#d93c47" onclick="hapusBagianAdmin('${escapeAttr(b.ID)}','${escapeAttr(b.Nama)}')">Hapus</button></span>
+    </div>`).join("") : `<div class="empty-note">Belum ada bagian untuk ${escapeHtml(mapel)}.</div>`;
+}
+async function tambahBagianAdmin() {
+  const nama = elId("uaBgBaru").value.trim();
+  if (!nama) return alert("Isi nama bagian dulu.");
+  try {
+    await postAdmin("tambahBagian", { mapel: elId("uaBgMapel").value, nama: nama });
+    elId("uaBgBaru").value = "";
+    tampilkanToast("✓ Bagian ditambahkan.");
+    await loadUjianAdmin();
+  } catch (err) { alert(err.message || err); }
+}
+async function ubahBagianAdmin(id, lama) {
+  const nama = prompt("Nama bagian baru (soal dan ujian yang memakai nama lama ikut diganti):", lama);
+  if (nama === null || nama.trim() === "" || nama.trim() === lama) return;
+  try {
+    const d = await postAdmin("ubahBagian", { id: id, nama: nama.trim() });
+    tampilkanToast(`✓ Nama bagian diganti (${d.diganti} data diperbarui).`);
+    await loadUjianAdmin();
+  } catch (err) { alert(err.message || err); }
+}
+async function hapusBagianAdmin(id, nama) {
+  if (!confirm(`Hapus bagian "${nama}"? Bagian yang masih dipakai soal atau ujian tidak bisa dihapus.`)) return;
+  try {
+    await postAdmin("hapusBagian", { id: id });
+    tampilkanToast("✓ Bagian dihapus.");
+    await loadUjianAdmin();
+  } catch (err) { alert(err.message || err); }
+}
+
 async function loadUjianAdmin() {
   try {
     const res = await fetch(API_URL + "?token=" + encodeURIComponent(tokenSesi()) + "&ujianAdmin=1");
@@ -2744,12 +2826,14 @@ async function loadUjianAdmin() {
     if (d.kodeError === "SESI") { sesiBerakhir(); return; }
     if (!d.success) throw new Error(d.error || "Gagal memuat ujian.");
     uaSoal = d.bankSoal || []; uaUjian = d.ujian || []; uaSesi = d.sesiUjian || []; uaKelas = d.kelas || [];
+    uaBagian = d.bagian || [];
     const opsiKelas = kelasList.map(k => `<option value="${escapeAttr(k.Kode)}">${escapeHtml(k.Kode)} · ${escapeHtml(k.MataPelajaran)}</option>`).join("");
     const bs = elId("uaBsKelas"), bu = elId("uaBuKelas");
     const vBs = bs.value, vBu = bu.value;
     bs.innerHTML = opsiKelas; bu.innerHTML = opsiKelas;
     if (vBs) bs.value = vBs;
     if (vBu) bu.value = vBu;
+    segarkanBagianBank(); segarkanBagianBuat(); renderDaftarBagianPilihan();
     renderBankAdmin(); renderUjianAdmin();
   } catch (err) {
     elId("uaUjianList").innerHTML = `<div class="empty-note">Gagal memuat: ${escapeHtml(err.message || err)}</div>`;
@@ -2757,10 +2841,11 @@ async function loadUjianAdmin() {
 }
 function renderBankAdmin() {
   const kode = elId("uaBsKelas").value;
-  const daftar = uaSoal.filter(s => normKodeAdm(s.KodeKelas) === normKodeAdm(kode));
+  const bagianPilih = elId("uaBsBagian") ? elId("uaBsBagian").value : "";
+  const daftar = uaSoal.filter(s => normKodeAdm(s.KodeKelas) === normKodeAdm(kode) && (!bagianPilih || normKunciAdm(s.Bagian) === normKunciAdm(bagianPilih)));
   elId("uaBsList").innerHTML = daftar.length ? daftar.map((s, i) => `<div class="u-soal"><p>${i + 1}. ${escapeHtml(s.Pertanyaan)}</p>
       <div class="u-gambar">A. ${escapeHtml(s.OpsiA)} · B. ${escapeHtml(s.OpsiB)} · C. ${escapeHtml(s.OpsiC)} · D. ${escapeHtml(s.OpsiD)}</div>
-      <div style="font-size:12.5px;margin-top:6px"><strong>Kunci: ${escapeHtml(s.Kunci)}</strong> · Bobot ${escapeHtml(s.Bobot)} · Dibuat oleh: <strong>${escapeHtml(s.namaPemilik || s.IDGuru)}</strong>${[s.GambarPertanyaan, s.GambarA, s.GambarB, s.GambarC, s.GambarD].some(x => x) ? " · 📷 ada gambar" : ""}</div>
+      <div style="font-size:12.5px;margin-top:6px"><strong>${escapeHtml(s.Bagian || "tanpa bagian")}</strong> · Kunci: ${escapeHtml(s.Kunci)} · Bobot ${escapeHtml(s.Bobot)} · Dibuat oleh: <strong>${escapeHtml(s.namaPemilik || s.IDGuru)}</strong>${[s.GambarPertanyaan, s.GambarA, s.GambarB, s.GambarC, s.GambarD].some(x => x) ? " · 📷 ada gambar" : ""}</div>
       <div class="u-aksi"><button class="edit" onclick="ubahSoalFormAdmin('${escapeAttr(s.ID)}')">✎ Ubah</button><button class="edit" onclick="hapusSoalAdmin('${escapeAttr(s.ID)}')">Hapus</button></div></div>`).join("")
     : `<div class="empty-note">Belum ada soal untuk kelas ini.</div>`;
 }
@@ -2768,6 +2853,7 @@ function resetFormSoalAdmin() {
   ["uaBsId","uaPertanyaan","uaA","uaB","uaC","uaD","uaGambarPertanyaan","uaGambarA","uaGambarB","uaGambarC","uaGambarD"].forEach(i => elId(i).value = "");
   ["uaStGambarPertanyaan","uaStGambarA","uaStGambarB","uaStGambarC","uaStGambarD"].forEach(i => elId(i).textContent = "");
   elId("uaKunci").value = "A"; elId("uaBobot").value = "1";
+  segarkanBagianBank();
 }
 function ubahSoalFormAdmin(id) {
   const s = uaSoal.find(x => String(x.ID) === String(id));
@@ -2776,6 +2862,7 @@ function ubahSoalFormAdmin(id) {
   elId("uaBsId").value = s.ID; elId("uaPertanyaan").value = s.Pertanyaan;
   elId("uaA").value = s.OpsiA; elId("uaB").value = s.OpsiB; elId("uaC").value = s.OpsiC; elId("uaD").value = s.OpsiD;
   elId("uaKunci").value = s.Kunci; elId("uaBobot").value = s.Bobot;
+  segarkanBagianBank(s.Bagian || "");
   elId("uaGambarPertanyaan").value = s.GambarPertanyaan || ""; elId("uaGambarA").value = s.GambarA || "";
   elId("uaGambarB").value = s.GambarB || ""; elId("uaGambarC").value = s.GambarC || ""; elId("uaGambarD").value = s.GambarD || "";
   elId("uaStGambarPertanyaan").textContent = s.GambarPertanyaan ? "📷 terpasang" : "";
@@ -2840,7 +2927,7 @@ async function simpanSoalAdmin() {
     kodeKelas: elId("uaBsKelas").value,
     pertanyaan: elId("uaPertanyaan").value,
     opsiA: elId("uaA").value, opsiB: elId("uaB").value, opsiC: elId("uaC").value, opsiD: elId("uaD").value,
-    kunci: elId("uaKunci").value, bobot: elId("uaBobot").value,
+    kunci: elId("uaKunci").value, bobot: elId("uaBobot").value, bagian: elId("uaBagian").value,
     gambarPertanyaan: elId("uaGambarPertanyaan").value, gambarA: elId("uaGambarA").value,
     gambarB: elId("uaGambarB").value, gambarC: elId("uaGambarC").value, gambarD: elId("uaGambarD").value
   };
@@ -2860,7 +2947,7 @@ async function hapusSoalAdmin(id) {
 async function buatUjianAdmin() {
   try {
     const d = await postAdmin("buatUjian", {
-      kodeKelas: elId("uaBuKelas").value, judul: elId("uaBuJudul").value,
+      kodeKelas: elId("uaBuKelas").value, bagian: elId("uaBuBagian").value, judul: elId("uaBuJudul").value,
       jumlahSoal: elId("uaBuJumlah").value, durasiMenit: elId("uaBuDurasi").value
     });
     elId("uaBuHasil").innerHTML = `<div class="setup-banner" style="margin-top:12px"><strong>Ujian dibuat (status Draf).</strong>Token: <span class="u-chip">${escapeHtml(d.token)}</span><br><small>Buka ujian saat mulai, lalu bagikan token ke kelas.</small></div>`;
@@ -2890,7 +2977,7 @@ function renderUjianAdmin() {
       : `<tr><td colspan="4" class="empty-note">Belum ada siswa yang memulai.</td></tr>`;
     return `<div class="u-kartu">
       <h3>${escapeHtml(u.Judul)}</h3>
-      <div class="u-meta">${escapeHtml(u.KodeKelas)} · ${escapeHtml(u.JumlahSoal)} soal · ${escapeHtml(u.DurasiMenit)} menit · Dibuat oleh: <strong>${escapeHtml(u.namaPemilik || u.IDGuru)}</strong> · Status: <strong>${escapeHtml(u.Status)}</strong> · Nilai ${u.NilaiDibuka === "Ya" ? "dibuka" : "belum dibuka"} · ${selesai}/${sesi.length} selesai</div>
+      <div class="u-meta">${escapeHtml(u.KodeKelas)}${u.Bagian ? " · <strong>" + escapeHtml(u.Bagian) + "</strong>" : ""} · ${escapeHtml(u.JumlahSoal)} soal · ${escapeHtml(u.DurasiMenit)} menit · Dibuat oleh: <strong>${escapeHtml(u.namaPemilik || u.IDGuru)}</strong> · Status: <strong>${escapeHtml(u.Status)}</strong> · Nilai ${u.NilaiDibuka === "Ya" ? "dibuka" : "belum dibuka"} · ${selesai}/${sesi.length} selesai</div>
       <div>Token: <span class="u-chip">${escapeHtml(u.Token)}</span></div>
       <div class="u-aksi">${tombol.join("")}</div>
       <table class="u-tabel"><thead><tr><th>Siswa</th><th>Status</th><th>Skor</th><th>Aksi</th></tr></thead><tbody>${baris}</tbody></table>
