@@ -1148,8 +1148,15 @@
         </div>
         <div class="card section">
           <div class="section-title"><h2>Bank Soal</h2><span class="link" onclick="muatUlang(this, loadUjianAdmin)">↻ Muat Ulang</span></div>
-          <div class="form-row"><label>Kelas</label><select id="uaBsKelas" onchange="segarkanBagianBank(); renderBankAdmin()"></select></div>
+          <div class="form-row"><label>Kelas</label><select id="uaBsKelas" onchange="kelasBankBerubah()"></select></div>
           <div class="form-row"><label>Bagian</label><select id="uaBsBagian" onchange="renderBankAdmin()"></select></div>
+          <div class="u-aksi" style="margin-top:6px"><button class="edit" type="button" onclick="pilihSemuaSoalTampil()">☑ Pilih semua yang tampil</button><button class="edit" type="button" onclick="kosongkanPilihanSoal()">Kosongkan pilihan</button><span class="u-meta" id="uaPindahJumlah"></span></div>
+          <div id="uaPindahPanel" class="u-kartu" style="display:none">
+            <strong>Pindahkan soal terpilih ke bagian:</strong>
+            <div class="form-row" style="margin-top:8px"><select id="uaPindahBagian" onchange="cekDampakPindah()"></select></div>
+            <div id="uaPindahDampak" class="u-meta"></div>
+            <div class="u-aksi"><button class="btn primary" type="button" onclick="simpanPindahBagian()">Pindahkan</button></div>
+          </div>
           <div id="uaBsList"></div>
           <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:800;color:#3978ee">+ Tambah / ubah soal</summary>
             <input type="hidden" id="uaBsId">
@@ -2747,6 +2754,69 @@ let uaSoal = [], uaUjian = [], uaSesi = [], uaKelas = [];
 function fileKeDataUrlAdm(f) {
   return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error("Gagal membaca berkas.")); r.readAsDataURL(f); });
 }
+/* ===== Pindah bagian banyak soal (admin) ===== */
+let uaPilihanSoal = new Set();
+function soalTerpilihAdm() {
+  return Array.from(uaPilihanSoal);
+}
+function togglePilihSoal(cb) {
+  if (cb.checked) uaPilihanSoal.add(String(cb.value)); else uaPilihanSoal.delete(String(cb.value));
+  perbaruiPanelPindah();
+}
+function kelasBankBerubah() {
+  uaPilihanSoal = new Set();
+  segarkanBagianBank();
+  renderBankAdmin();
+}
+function perbaruiPanelPindah() {
+  const n = soalTerpilihAdm().length;
+  const panel = elId("uaPindahPanel");
+  if (!panel) return;
+  panel.style.display = n ? "" : "none";
+  elId("uaPindahJumlah").textContent = n ? n + " soal dipilih" : "";
+  if (n) isiPilihanBagianAdm(elId("uaPindahBagian"), elId("uaBsKelas").value, "", false);
+  cekDampakPindah();
+}
+function pilihSemuaSoalTampil() {
+  document.querySelectorAll("#uaBsList input.pindahCb").forEach(x => { x.checked = true; uaPilihanSoal.add(String(x.value)); });
+  perbaruiPanelPindah();
+}
+function kosongkanPilihanSoal() {
+  uaPilihanSoal = new Set();
+  document.querySelectorAll("#uaBsList input.pindahCb").forEach(x => x.checked = false);
+  perbaruiPanelPindah();
+}
+async function cekDampakPindah() {
+  const ids = soalTerpilihAdm();
+  const bagian = elId("uaPindahBagian") ? elId("uaPindahBagian").value : "";
+  const box = elId("uaPindahDampak");
+  if (!box) return;
+  if (!ids.length || !bagian) { box.textContent = ""; return; }
+  try {
+    const d = await postAdmin("cekPindahBagian", { ids: ids, bagian: bagian });
+    const sudah = d.dilewati ? `, ${d.dilewati} sudah berada di bagian itu` : "";
+    const dampak = d.ujianTerdampak
+      ? `⚠ ${d.ujianTerdampak} ujian yang belum dimulai akan memakai soal lebih sedikit: ${d.judulTerdampak.join(", ")}.`
+      : "Tidak ada ujian yang belum dimulai terdampak.";
+    box.textContent = `${d.jumlahSoal} soal akan dipindah${sudah}. ${dampak}`;
+  } catch (err) {
+    box.textContent = "⚠ " + (err.message || err);
+  }
+}
+async function simpanPindahBagian() {
+  const ids = soalTerpilihAdm();
+  const bagian = elId("uaPindahBagian").value;
+  if (!ids.length) return alert("Pilih soal dulu.");
+  if (!bagian) return alert("Pilih bagian tujuan.");
+  if (!confirm(`Pindahkan ${ids.length} soal ke bagian ${bagian}?`)) return;
+  try {
+    const d = await postAdmin("pindahBagianSoal", { ids: ids, bagian: bagian });
+    tampilkanToast(`✓ ${d.dipindah} soal dipindah.`);
+    uaPilihanSoal = new Set();
+    await loadUjianAdmin();
+  } catch (err) { alert(err.message || err); }
+}
+
 /* ===== Bagian soal (per mata pelajaran) ===== */
 let uaBagian = [];
 function mapelKelasAdm(kode) {
@@ -2843,11 +2913,12 @@ function renderBankAdmin() {
   const kode = elId("uaBsKelas").value;
   const bagianPilih = elId("uaBsBagian") ? elId("uaBsBagian").value : "";
   const daftar = uaSoal.filter(s => normKodeAdm(s.KodeKelas) === normKodeAdm(kode) && (!bagianPilih || normKunciAdm(s.Bagian) === normKunciAdm(bagianPilih)));
-  elId("uaBsList").innerHTML = daftar.length ? daftar.map((s, i) => `<div class="u-soal"><p>${i + 1}. ${escapeHtml(s.Pertanyaan)}</p>
+  elId("uaBsList").innerHTML = daftar.length ? daftar.map((s, i) => `<div class="u-soal"><label style="float:right;font-size:13px;font-weight:700;cursor:pointer"><input type="checkbox" class="pindahCb" value="${escapeAttr(s.ID)}" ${uaPilihanSoal.has(String(s.ID)) ? "checked" : ""} onchange="togglePilihSoal(this)"> Pilih</label><p>${i + 1}. ${escapeHtml(s.Pertanyaan)}</p>
       <div class="u-gambar">A. ${escapeHtml(s.OpsiA)} · B. ${escapeHtml(s.OpsiB)} · C. ${escapeHtml(s.OpsiC)} · D. ${escapeHtml(s.OpsiD)}</div>
       <div style="font-size:12.5px;margin-top:6px"><strong>${escapeHtml(s.Bagian || "tanpa bagian")}</strong> · Kunci: ${escapeHtml(s.Kunci)} · Bobot ${escapeHtml(s.Bobot)} · Dibuat oleh: <strong>${escapeHtml(s.namaPemilik || s.IDGuru)}</strong>${[s.GambarPertanyaan, s.GambarA, s.GambarB, s.GambarC, s.GambarD].some(x => x) ? " · 📷 ada gambar" : ""}</div>
       <div class="u-aksi"><button class="edit" onclick="ubahSoalFormAdmin('${escapeAttr(s.ID)}')">✎ Ubah</button><button class="edit" onclick="hapusSoalAdmin('${escapeAttr(s.ID)}')">Hapus</button></div></div>`).join("")
     : `<div class="empty-note">Belum ada soal untuk kelas ini.</div>`;
+  perbaruiPanelPindah();
 }
 function resetFormSoalAdmin() {
   ["uaBsId","uaPertanyaan","uaA","uaB","uaC","uaD","uaGambarPertanyaan","uaGambarA","uaGambarB","uaGambarC","uaGambarD"].forEach(i => elId(i).value = "");
