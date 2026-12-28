@@ -1681,11 +1681,21 @@ async function selesaiUjianSiswa(otomatis) {
 }
 
 async function postAksi(action, muatan) {
-  const res = await fetch(API_URL, {
-    method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify(Object.assign({ token: tokenSesi(), action: action }, muatan || {}))
-  });
-  const d = await res.json();
+  // Saat server sibuk, permintaan dicoba ulang beberapa kali dengan jeda.
+  // Permintaan yang kena "sibuk" belum diproses server, jadi mengulangnya tidak menggandakan data.
+  const kirim = async () => {
+    const res = await fetch(API_URL, {
+      method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(Object.assign({ token: tokenSesi(), action: action }, muatan || {}))
+    });
+    return res.json();
+  };
+  let d = await kirim();
+  for (let coba = 1; coba <= 4 && d.success === false && /sedang sibuk/i.test(d.error || ""); coba++) {
+    if (coba === 1) tampilkanToast("Menunggu antrean…");
+    await new Promise(r => setTimeout(r, 1500 * coba + Math.random() * 800));
+    d = await kirim();
+  }
   if (d.kodeError === "SESI") { sesiBerakhir(); throw new Error("Sesi berakhir"); }
   if (!d.success) throw new Error(d.error || "Gagal.");
   return d;
