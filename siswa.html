@@ -1562,42 +1562,43 @@ function mintaLayarPenuh() {
     }
   } catch (e) {}
 }
+let pantauMulaiMs = 0, pergiMs = 0, kunciLayar = null;
+const JEDA_MULAI_PANTAU_MS = 8000, MIN_PERGI_MS = 2500;
+async function nyalakanLayarUjian() {
+  // Mencegah layar terkunci otomatis saat siswa diam mengerjakan soal (bila perangkat mendukung)
+  try { if ("wakeLock" in navigator && document.visibilityState === "visible") kunciLayar = await navigator.wakeLock.request("screen"); } catch (e) {}
+}
+function lepasLayarUjian() {
+  try { if (kunciLayar) kunciLayar.release(); } catch (e) {}
+  kunciLayar = null;
+}
 function pantauMulai() {
   if (pantauAktif) return;
   pantauAktif = true;
-  pernahTersembunyi = false;
+  pantauMulaiMs = Date.now(); pergiMs = 0;
+  nyalakanLayarUjian();
+  // Hanya meninggalkan halaman yang dihitung: halaman tersembunyi lebih dari beberapa detik.
+  // Layar terkunci sebentar, notifikasi, atau kembali cepat tidak dihitung.
   pantauHandler.visibilitas = function () {
-    if (document.visibilityState === "hidden") {
-      pernahTersembunyi = true;
-      laporPelanggaran("pindah_aplikasi", true);
-    } else if (document.visibilityState === "visible" && ujianAktifId && pernahTersembunyi) {
-      pernahTersembunyi = false;
+    if (!ujianAktifId || !pantauAktif) return;
+    if (document.visibilityState === "hidden") { pergiMs = Date.now(); return; }
+    const pergi = pergiMs ? Date.now() - pergiMs : 0;
+    pergiMs = 0;
+    nyalakanLayarUjian();
+    if (pergi >= MIN_PERGI_MS && Date.now() - pantauMulaiMs >= JEDA_MULAI_PANTAU_MS) {
       bunyiPeringatanUjian();
       tampilkanPeringatanUjian("⚠ Kamu meninggalkan halaman ujian. Pelanggaran sudah dicatat.");
+      laporPelanggaran("pindah_aplikasi", false);
       refreshSoalUjianAktif();
     }
   };
-  pantauHandler.fokus = function () {
-    if (document.visibilityState === "visible" && ujianAktifId) laporPelanggaran("fokus_hilang", false);
-  };
-  pantauHandler.layar = function () {
-    if (!document.fullscreenElement && layarPenuhDiminta && ujianAktifId) {
-      layarPenuhDiminta = false;
-      laporPelanggaran("keluar_layar_penuh", false);
-      bunyiPeringatanUjian();
-      tampilkanPeringatanUjian("⚠ Layar penuh dilepas. Pelanggaran dicatat.");
-    }
-  };
   document.addEventListener("visibilitychange", pantauHandler.visibilitas);
-  window.addEventListener("blur", pantauHandler.fokus);
-  document.addEventListener("fullscreenchange", pantauHandler.layar);
 }
 function pantauAkhir() {
   if (!pantauAktif) return;
   pantauAktif = false;
   document.removeEventListener("visibilitychange", pantauHandler.visibilitas);
-  window.removeEventListener("blur", pantauHandler.fokus);
-  document.removeEventListener("fullscreenchange", pantauHandler.layar);
+  lepasLayarUjian();
   layarPenuhDiminta = false;
   try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
   document.getElementById("peringatanUjian").style.display = "none";
