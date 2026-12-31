@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Masuk · Bina Cendekia</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Bina Cendekia">
+  <meta name="theme-color" content="#172846">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ===== Warna Bina Cendekia ===== */
+    :root{
+      --navy-900:#0a1f3d; --navy-800:#11294f; --navy:#172846; --biru:#3978ee; --biru-2:#2563a8; --biru-soft:#e9f1ff;
+      --merah:#d93c47; --kuning:#f5b84b;
+      --ink:#172846; --muted:#5b6b86; --line:#e3e9f3; --kartu:#ffffff; --latar:#f4f7fb;
+      --radius-xl:28px; --radius-lg:20px; --radius-md:14px;
+      --bayang:0 1px 2px rgba(15,23,42,.05), 0 24px 60px rgba(15,23,42,.12);
+      color-scheme: light;
+    }
+    .mode-malam{
+      --ink:#eef4ff; --muted:#9fb1cc; --line:#24375a; --kartu:#12233f; --latar:#081426; --biru-soft:#16294a;
+      --bayang:0 24px 60px rgba(0,0,0,.45); color-scheme: dark;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%}
+    body{
+      font-family:'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      color:var(--ink); background:var(--latar); min-height:100vh; overflow-x:hidden;
+      background-image:
+        radial-gradient(900px 500px at 0% -10%, rgba(57,120,238,.18), transparent 60%),
+        radial-gradient(800px 500px at 110% 0%, rgba(217,60,71,.08), transparent 55%);
+      transition: background-color .3s ease, color .3s ease;
+    }
+    h1,h2,.serif{font-family:'Fraunces', Georgia, 'Times New Roman', serif; letter-spacing:-.015em}
+    button,input{font:inherit}
+
+    /* ===== Tata letak ===== */
+    .shell{min-height:100vh; display:flex; flex-direction:column}
+    @media (min-width: 980px){ .shell{flex-direction:row} }
+
+    /* ===== Panel kiri (cerita & slider) ===== */
+    .hero{
+      position:relative; overflow:hidden; color:#fff; isolation:isolate;
+      background: linear-gradient(160deg, var(--navy-900) 0%, var(--navy-800) 45%, var(--biru-2) 100%);
+      padding:28px 22px 34px;
+      display:flex; flex-direction:column; justify-content:space-between; gap:24px;
+    }
+    @media (min-width: 980px){ .hero{ flex:1.15; padding:48px 56px } }
+    .hero::before{
+      content:""; position:absolute; inset:-25%; z-index:-1; opacity:.45; pointer-events:none;
+      background:
+        radial-gradient(38% 32% at 18% 22%, rgba(57,120,238,.55), transparent 70%),
+        radial-gradient(34% 28% at 84% 78%, rgba(245,184,75,.28), transparent 70%);
+      animation: awanLembut 22s ease-in-out infinite alternate;
+    }
+    @keyframes awanLembut{ from{transform:translate3d(-2%,0,0) scale(1)} to{transform:translate3d(3%,-2%,0) scale(1.06)} }
+    .hero-bintik{
+      position:absolute; inset:0; z-index:-1; opacity:.12; pointer-events:none;
+      background-image: radial-gradient(#ffffff 1px, transparent 1px); background-size: 22px 22px;
+      -webkit-mask-image: linear-gradient(180deg, #000, transparent 80%); mask-image: linear-gradient(180deg,#000,transparent 80%);
+    }
+    .brand{display:flex; align-items:center; gap:14px}
+    .brand img{width:56px;height:56px;border-radius:16px;background:#fff;padding:4px;box-shadow:0 10px 24px rgba(0,0,0,.25)}
+    .brand-nama{font-family:'Fraunces',Georgia,serif; font-weight:700; font-size:22px; line-height:1.05}
+    .brand-sub{font-size:12px; font-weight:600; opacity:.8; letter-spacing:.06em; text-transform:uppercase; margin-top:4px}
+    .tag{
+      display:inline-flex; align-items:center; gap:8px; padding:7px 14px; border-radius:999px; width:max-content;
+      background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.2); font-size:13px; font-weight:600;
+    }
+    .tag i{width:8px;height:8px;border-radius:50%;background:var(--kuning);box-shadow:0 0 0 4px rgba(245,184,75,.25)}
+    .judul-hero{font-size:clamp(34px, 4.6vw, 58px); line-height:1.02; margin:18px 0 14px; font-weight:700}
+    .judul-hero em{font-style:normal; color:var(--kuning)}
+    .sub-hero{font-size:16px; line-height:1.6; opacity:.9; max-width:34rem; margin:0}
+
+    /* Slider kartu ilustrasi */
+    .slider{position:relative; min-height:170px}
+    .slide{
+      position:absolute; inset:0; border-radius:var(--radius-lg); padding:20px;
+      background: rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      opacity:0; transform:translateY(10px) scale(.98); transition: opacity .6s ease, transform .6s ease;
+      display:grid; grid-template-columns: 56px 1fr; gap:16px; align-items:center;
+    }
+    .slide.aktif{opacity:1; transform:none}
+    .slide-ikon{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:rgba(255,255,255,.16)}
+    .slide-ikon svg{width:28px;height:28px}
+    .slide h3{margin:0 0 6px; font-size:18px; font-family:'Fraunces',Georgia,serif}
+    .slide p{margin:0; font-size:14px; line-height:1.55; opacity:.92}
+    .dots{display:flex; gap:8px; margin-top:14px}
+    .dot{width:10px;height:10px;border-radius:999px;border:0;background:rgba(255,255,255,.35);cursor:pointer;transition:all .3s ease;padding:0}
+    .dot.aktif{width:30px; background:var(--kuning)}
+
+    .fitur{display:flex; flex-wrap:wrap; gap:8px}
+    .fitur span{padding:8px 13px; border-radius:999px; font-size:13px; font-weight:700; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.18)}
+    .hero-kaki{font-size:12.5px; opacity:.7}
+
+    /* ===== Panel kanan (formulir) ===== */
+    .panel{flex:1; display:flex; align-items:center; justify-content:center; padding:28px 18px 40px; position:relative}
+    @media (min-width: 980px){ .panel{padding:48px 40px} }
+    .tombol-tema{
+      position:absolute; top:18px; right:18px; display:flex; align-items:center; gap:8px; cursor:pointer;
+      padding:9px 14px; border-radius:999px; border:1px solid var(--line); background:var(--kartu); color:var(--ink);
+      font-size:13px; font-weight:700; box-shadow:0 2px 8px rgba(15,23,42,.06); transition: transform .15s ease;
+    }
+    .tombol-tema:hover{transform:translateY(-1px)}
+    .kartu{
+      width:100%; max-width:440px; background:var(--kartu); border:1px solid var(--line);
+      border-radius:var(--radius-xl); box-shadow:var(--bayang); padding:34px 28px 26px;
+      animation: naik .7s cubic-bezier(.2,.8,.2,1) both .1s;
+    }
+    @keyframes naik{from{opacity:0; transform:translateY(16px)} to{opacity:1; transform:none}}
+    .kartu-atas{text-align:center; margin-bottom:22px}
+    .kartu-atas img{width:72px;height:72px;border-radius:22px;box-shadow:0 12px 28px rgba(37,99,168,.3);margin-bottom:12px}
+    .kartu-atas h2{font-size:28px; margin:0 0 6px; font-weight:700}
+    .kartu-atas p{margin:0; color:var(--muted); font-size:14.5px}
+
+    .field{margin-bottom:16px}
+    .field label{display:block; font-size:13px; font-weight:700; color:var(--muted); margin:0 0 7px 2px}
+    .input{position:relative}
+    .input svg{position:absolute; left:16px; top:50%; transform:translateY(-50%); width:19px; height:19px; color:var(--biru); pointer-events:none}
+    .input input{
+      width:100%; height:54px; border-radius:16px; border:1.5px solid var(--line); background:var(--kartu); color:var(--ink);
+      padding:0 16px 0 46px; font-size:16px; transition: border-color .18s ease, box-shadow .18s ease;
+    }
+    .input input::placeholder{color:#93a2ba}
+    .input input:focus{outline:none; border-color:var(--biru); box-shadow:0 0 0 4px rgba(57,120,238,.16)}
+    .input .mata{position:absolute; right:6px; top:50%; transform:translateY(-50%); width:44px; height:44px; border:0; background:transparent; color:var(--muted); cursor:pointer; border-radius:12px; display:grid; place-items:center}
+    .input .mata svg{position:static; transform:none; color:var(--muted); width:19px; height:19px}
+    .input .mata:hover{background:var(--biru-soft)}
+    .input.pw input{padding-right:52px}
+
+    .galat{display:none; margin:-2px 0 14px; padding:11px 14px; border-radius:14px; font-size:13.5px; font-weight:600;
+      background:#fdecee; color:#b42330; border:1px solid #f6c7cc}
+    .galat.tampil{display:block; animation: goyang .45s ease}
+    @keyframes goyang{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+    .btn{
+      width:100%; height:56px; border:0; border-radius:16px; cursor:pointer; color:#fff; font-weight:800; font-size:16px;
+      background: linear-gradient(135deg, #1d4f9c 0%, #2563a8 50%, #3978ee 100%);
+      box-shadow: 0 12px 26px rgba(37,99,168,.32); letter-spacing:.01em;
+      display:flex; align-items:center; justify-content:center; gap:10px;
+      transition: transform .15s ease, box-shadow .2s ease, filter .2s ease;
+    }
+    .btn:hover:not(:disabled){transform:translateY(-1px); box-shadow:0 16px 32px rgba(37,99,168,.38); filter:brightness(1.05)}
+    .btn:active:not(:disabled){transform:translateY(0) scale(.99)}
+    .btn:disabled{opacity:.75; cursor:wait}
+    .btn:focus-visible{outline:3px solid rgba(57,120,238,.4); outline-offset:3px}
+    .spin{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;animation:putar .8s linear infinite;display:none}
+    .btn.memuat .spin{display:inline-block}
+    @keyframes putar{to{transform:rotate(360deg)}}
+
+    .bantu{margin-top:18px; text-align:center; font-size:13.5px; color:var(--muted); line-height:1.6}
+    .bantu a{color:var(--biru); font-weight:700; text-decoration:none; cursor:pointer}
+    .bantu a:hover{text-decoration:underline}
+    .kaki{margin-top:22px; text-align:center; font-size:12px; color:var(--muted)}
+
+    /* Notifikasi kecil */
+    .toast{
+      position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:80; max-width:92vw;
+      background:var(--navy); color:#fff; padding:12px 18px; border-radius:14px; font-size:14px; font-weight:600;
+      box-shadow:0 14px 34px rgba(15,23,42,.3); opacity:0; pointer-events:none; transition: opacity .25s ease, transform .25s ease;
+    }
+    .toast.tampil{opacity:1; transform:translateX(-50%) translateY(-6px)}
+
+    /* Intro sekali per sesi */
+    .intro{
+      position:fixed; inset:0; z-index:90; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px;
+      background: linear-gradient(135deg, var(--navy-900), var(--navy-800), var(--biru-2));
+      animation: introHilang .45s ease 1.5s forwards;
+    }
+    .intro img{width:116px;height:116px;border-radius:28px;background:#fff;padding:6px;box-shadow:0 20px 50px rgba(0,0,0,.35);animation: introLogo .8s cubic-bezier(.2,.9,.3,1.2) both}
+    .intro b{color:#fff;font-family:'Fraunces',Georgia,serif;font-size:26px;animation: naik .7s ease .4s both}
+    @keyframes introLogo{from{transform:scale(.55) rotate(-8deg);opacity:0} to{transform:none;opacity:1}}
+    @keyframes introHilang{to{opacity:0; visibility:hidden}}
+
+    .mode-malam .hero{background: linear-gradient(160deg, #050d1c 0%, #0a1a33 50%, #12305e 100%)}
+    .mode-malam .kartu{background:rgba(18,35,63,.92); backdrop-filter:blur(12px)}
+    .mode-malam .galat{background:#3a1820; color:#ffb4bc; border-color:#6b2a35}
+    .mode-malam .bantu a{color:#8fb8ff}
+
+    /* HP: sembunyikan elemen pelengkap supaya formulir langsung terlihat */
+    @media (max-width: 979px){
+      .hero{padding:22px 20px 22px}
+      .hero .judul-hero{font-size:30px; margin:14px 0 10px}
+      .hero .sub-hero{font-size:14.5px}
+      .hero .fitur, .hero-kaki, .hero .dots{display:none}
+      .hero .slider{min-height:0}
+      .hero .slide{position:static; display:none; opacity:1; transform:none}
+      .hero .slide.aktif{display:grid}
+      .panel{padding-top:72px}
+    }
+    @media (prefers-reduced-motion: reduce){
+      *,*::before,*::after{animation:none !important; transition:none !important}
+      .intro{display:none}
+    }
+  </style>
+</head>
+<body>
+  <!-- Intro: logo muncul sekali per sesi buka aplikasi -->
+  <div class="intro" id="intro" aria-hidden="true">
+    <img src="icon-192.png" alt="">
+    <b>Bina Cendekia</b>
+  </div>
+
+  <div class="shell">
+    <!-- ===== PANEL KIRI ===== -->
+    <section class="hero" aria-label="Tentang Bina Cendekia">
+      <div class="hero-bintik"></div>
+      <div>
+        <div class="brand">
+          <img src="icon-192.png" alt="Logo Bina Cendekia">
+          <div>
+            <div class="brand-nama">Bina Cendekia</div>
+            <div class="brand-sub">Belajar Lebih Mudah, Raih Masa Depan</div>
+          </div>
+        </div>
+        <div class="tag" style="margin-top:28px"><i></i> Tahun Ajaran 2027/2028</div>
+        <h1 class="judul-hero">Tempat untuk siswa <em>belajar</em> dan <em>berkembang</em></h1>
+        <p class="sub-hero">Siswa dapat login dari HP maupun laptop: absensi, jadwal les, pembayaran SPP, sampai ujian dengan token.</p>
+      </div>
+
+      <div>
+        <div class="slider" id="slider" aria-live="polite">
+          <div class="slide aktif">
+            <div class="slide-ikon"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></div>
+            <div><h3>Absensi Mudah</h3><p>Siswa absen dari HP pada hari kelasnya. Guru mencatat kehadiran tanpa repot.</p></div>
+          </div>
+          <div class="slide">
+            <div class="slide-ikon"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h6"/></svg></div>
+            <div><h3>Ujian dengan Token</h3><p>Masukkan token dari guru, kerjakan soal per bagian, dan lihat nilai setelah dibuka.</p></div>
+          </div>
+          <div class="slide">
+            <div class="slide-ikon"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div>
+            <div><h3>Jadwal & SPP Jelas</h3><p>Lihat jadwal per hari dan status pembayaran SPP kapan saja.</p></div>
+          </div>
+        </div>
+        <div class="dots" id="dots">
+          <button class="dot aktif" data-i="0" aria-label="Slide 1"></button>
+          <button class="dot" data-i="1" aria-label="Slide 2"></button>
+          <button class="dot" data-i="2" aria-label="Slide 3"></button>
+        </div>
+        <div class="fitur" style="margin-top:18px">
+          <span>Absensi</span><span>Jadwal</span><span>SPP</span><span>Ujian</span>
+        </div>
+        <p class="hero-kaki" style="margin:18px 0 0">© 2027 Bina Cendekia · Jl. Perum Pd. AFI 2, Kedung Pengawas, Babelan, Bekasi</p>
+      </div>
+    </section>
+
+    <!-- ===== PANEL KANAN (MASUK) ===== -->
+    <section class="panel">
+      <button class="tombol-tema" id="tombolTema" type="button" aria-label="Ganti mode siang atau malam">
+        <span id="ikonTema">🌙</span><span id="labelTema">Mode malam</span>
+      </button>
+
+      <div class="kartu">
+        <div class="kartu-atas">
+          <img src="icon-192.png" alt="">
+          <h2>Selamat datang</h2>
+          <p>Masuk dengan ID dan password yang diberikan sekolah</p>
+        </div>
+
+        <form id="formLogin" novalidate>
+          <div class="field">
+            <label for="idInput">ID</label>
+            <div class="input">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>
+              <input id="idInput" type="text" placeholder="Contoh: BC123456" autocomplete="username" autocapitalize="characters">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="pwInput">Password</label>
+            <div class="input pw">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+              <input id="pwInput" type="password" placeholder="Ketik password kamu" autocomplete="current-password">
+              <button class="mata" id="tombolMata" type="button" aria-label="Lihat atau sembunyikan password">
+                <svg id="ikonMataBuka" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg id="ikonMataTutup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M17.94 17.94A10.9 10.9 0 0112 19c-7 0-11-7-11-7a19.8 19.8 0 014.22-5.06M9.9 4.24A10.9 10.9 0 0112 4c7 0 11 7 11 7a19.7 19.7 0 01-3.17 4.19M1 1l22 22"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="galat" id="galat" role="alert"></div>
+
+          <button class="btn" id="tombolMasuk" type="submit">
+            <span class="spin" aria-hidden="true"></span><span id="teksMasuk">Masuk</span>
+          </button>
+        </form>
+
+        <p class="bantu">Lupa password? <a id="lupaPassword">Minta bantuan admin</a><br>Belum punya akun? <a id="daftar">Hubungi admin sekolah</a></p>
+      </div>
+
+      <p class="kaki" style="position:absolute;bottom:14px;left:0;right:0;margin:0">Dibuat dengan ♥ oleh Tim IT Bina Cendekia · Versi 1.0</p>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    /* ==========================================================
+       KONFIGURASI SUPABASE: isi dengan nilai yang sama seperti index.html
+       ========================================================== */
+    const SUPABASE_URL = "https://oofuzqvcpgrpmuaqyrnw.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_2KsQ3TJZs9xrHNNl5ZluPw_OHHGJykI";
+
+    const $ = (id) => document.getElementById(id);
+
+    // ----- Intro sekali per sesi -----
+    (function () {
+      const sudah = (() => { try { return !!sessionStorage.getItem("bc_intro"); } catch (e) { return false; } })();
+      const kurangiGerak = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (sudah || kurangiGerak) { $("intro").remove(); return; }
+      try { sessionStorage.setItem("bc_intro", "1"); } catch (e) {}
+      setTimeout(() => { const el = $("intro"); if (el) el.remove(); }, 2000);
+    })();
+
+    // ----- Mode siang / malam -----
+    (function () {
+      const simpan = localStorage.getItem("bc-tema");
+      const malamSistem = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      function terapkan(malam) {
+        document.body.classList.toggle("mode-malam", malam);
+        $("ikonTema").textContent = malam ? "☀️" : "🌙";
+        $("labelTema").textContent = malam ? "Mode siang" : "Mode malam";
+      }
+      terapkan(simpan ? simpan === "malam" : malamSistem);
+      $("tombolTema").addEventListener("click", () => {
+        const malam = !document.body.classList.contains("mode-malam");
+        terapkan(malam);
+        localStorage.setItem("bc-tema", malam ? "malam" : "siang");
+      });
+    })();
+
+    // ----- Slider -----
+    (function () {
+      const slides = document.querySelectorAll(".slide");
+      const dots = document.querySelectorAll(".dot");
+      let i = 0, timer;
+      function ke(n) {
+        i = n;
+        slides.forEach((s, k) => s.classList.toggle("aktif", k === n));
+        dots.forEach((d, k) => d.classList.toggle("aktif", k === n));
+      }
+      function jalan() { timer = setInterval(() => ke((i + 1) % slides.length), 5000); }
+      dots.forEach(d => d.addEventListener("click", () => { clearInterval(timer); ke(Number(d.dataset.i)); jalan(); }));
+      jalan();
+    })();
+
+    // ----- Notifikasi & galat -----
+    let toastTimer;
+    function toast(pesan) {
+      const t = $("toast");
+      t.textContent = pesan; t.classList.add("tampil");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("tampil"), 3200);
+    }
+    function tampilGalat(pesan) {
+      const g = $("galat");
+      g.textContent = pesan; g.classList.remove("tampil"); void g.offsetWidth; g.classList.add("tampil");
+      g.style.display = "block";
+    }
+    function sembunyiGalat() { const g = $("galat"); g.style.display = "none"; g.classList.remove("tampil"); }
+
+    // ----- Lihat / sembunyikan password -----
+    $("tombolMata").addEventListener("click", () => {
+      const pw = $("pwInput");
+      const lihat = pw.type === "password";
+      pw.type = lihat ? "text" : "password";
+      $("ikonMataBuka").style.display = lihat ? "none" : "";
+      $("ikonMataTutup").style.display = lihat ? "" : "none";
+    });
+
+    // ----- Bantuan -----
+    $("lupaPassword").addEventListener("click", () => toast("Hubungi admin sekolah untuk dibuatkan password baru."));
+    $("daftar").addEventListener("click", () => toast("Akun dibuat oleh admin sekolah. Hubungi kantor Bina Cendekia."));
+
+    // ===== LOGIN (logika sama dengan index.html) =====
+    function ambilSesi() { try { return JSON.parse(sessionStorage.getItem("bc_sesi") || "null"); } catch (e) { return null; } }
+    function keHalaman(peran) {
+      location.replace(peran === "admin" ? "admin.html" : (peran === "guru" ? "guru.html" : "siswa.html"));
+    }
+    function supabaseSiap() {
+      return !String(SUPABASE_URL).startsWith("ISI_") && !String(SUPABASE_KEY).startsWith("ISI_");
+    }
+
+    async function masuk(e) {
+      e.preventDefault();
+      sembunyiGalat();
+      const id = $("idInput").value.trim();
+      const pw = $("pwInput").value;
+      if (!id || !pw) return tampilGalat("ID dan password wajib diisi.");
+      if (!supabaseSiap()) return tampilGalat("Supabase belum dikonfigurasi. Isi SUPABASE_URL dan SUPABASE_KEY di kode halaman ini.");
+
+      const tombol = $("tombolMasuk");
+      tombol.disabled = true; tombol.classList.add("memuat"); $("teksMasuk").textContent = "Memeriksa…";
+      try {
+        const headers = { "Content-Type": "application/json", "apikey": SUPABASE_KEY };
+        if (String(SUPABASE_KEY).startsWith("eyJ")) headers["Authorization"] = "Bearer " + SUPABASE_KEY;
+        const res = await fetch(String(SUPABASE_URL).replace(/\/+$/, "") + "/rest/v1/rpc/login_akun", {
+          method: "POST", headers, body: JSON.stringify({ p_id: id, p_password: pw })
+        });
+        if (res.status === 404) return tampilGalat("Fungsi login_akun belum ada di Supabase. Jalankan SQL penggabungan terlebih dahulu.");
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const rows = await res.json();
+        if (!Array.isArray(rows) || !rows.length) return tampilGalat("ID atau password salah.");
+
+        const r = rows[0];
+        const peran = r.akun_peran === "admin" ? "admin" : (r.akun_peran === "guru" ? "guru" : "siswa");
+        sessionStorage.setItem("bc_sesi", JSON.stringify({
+          id: String(r.akun_id), nama: String(r.akun_nama || r.akun_id), peran, token: String(r.akun_token || "")
+        }));
+        toast("Berhasil masuk. Selamat belajar!");
+        setTimeout(() => keHalaman(peran), 500);
+      } catch (err) {
+        console.error(err);
+        tampilGalat("Gagal menghubungi server. Periksa koneksi internet kamu.");
+      } finally {
+        tombol.disabled = false; tombol.classList.remove("memuat"); $("teksMasuk").textContent = "Masuk";
+      }
+    }
+    $("formLogin").addEventListener("submit", masuk);
+
+    // Sudah login: langsung ke halaman sesuai peran (setelah intro)
+    (function () {
+      const s = ambilSesi();
+      if (s && s.id) setTimeout(() => keHalaman(s.peran), 2100);
+    })();
+
+    // Service worker (sama seperti halaman lain)
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>
